@@ -1,0 +1,705 @@
+// Builds the solar system, keeps the planets moving, and updates the
+// 3D panels used inside a VR headset. The flat HTML panels in index.html
+// call these same functions, so both views stay in sync.
+
+const OrbitVR = (function () {
+  const SPEED_MIN = 0.25;
+  const SPEED_MAX = 3;
+
+  const state = {
+    speed: 1,
+    orbitsPaused: false,
+    labelsVisible: true,
+    selectedId: null,
+    bodies: [],
+    ready: false
+  };
+
+  let sceneEl;
+  let systemEl;
+  let vrRoot;
+  let vrInfo;
+  let vrQuiz;
+  let vrControls;
+  let onChange = function () {};
+  let labelsPlaced = 0;
+  const worldUp = new THREE.Vector3();
+  const worldPoint = new THREE.Vector3();
+
+  // Turns a name tag toward the headset or desktop camera.
+  // A-Frame text faces +Z, which is the same direction lookAt uses.
+  AFRAME.registerComponent("face-camera", {
+    init: function () {
+      this.target = new THREE.Vector3();
+    },
+    tick: function () {
+      const camera = this.el.sceneEl.camera;
+      if (!camera) {
+        return;
+      }
+      camera.getWorldPosition(this.target);
+      // Aim the front of the text (+Z) at the viewer.
+      this.el.object3D.lookAt(this.target);
+    }
+  });
+
+  // Moves every planet. The user stays still; only the model animates.
+  AFRAME.registerComponent("solar-animator", {
+    tick: function (time, deltaMs) {
+      if (labelsPlaced < 3) {
+        raiseLabelsAbovePlanets();
+        labelsPlaced += 1;
+      }
+      const dt = Math.min(deltaMs, 50) / 1000;
+      state.bodies.forEach(function (body) {
+        body.spinAngle += dt * body.spinRate;
+        body.globe.object3D.rotation.y = body.spinAngle;
+        if (body.clouds) {
+          body.clouds.object3D.rotation.y = body.spinAngle * 1.15;
+        }
+        if (!body.orbits || state.orbitsPaused || body.held) {
+          return;
+        }
+        body.angle += dt * body.orbitRate * state.speed;
+        placeOnOrbit(body);
+      });
+    }
+  });
+
+  function placeOnOrbit(body) {
+    const x = Math.cos(body.angle) * body.data.distance;
+    const z = Math.sin(body.angle) * body.data.distance;
+    body.pivot.object3D.position.set(x, 0, z);
+  }
+
+  function notify() {
+    onChange(getUiState());
+    updateVrPanels();
+  }
+
+  function getUiState() {
+    const selected = getBody(state.selectedId);
+    return {
+      speed: state.speed,
+      orbitsPaused: state.orbitsPaused,
+      labelsVisible: state.labelsVisible,
+      info: selected ? toInfo(selected) : null,
+      quiz: Quiz.view()
+    };
+  }
+
+  function toInfo(data) {
+    return {
+      id: data.id,
+      name: data.name,
+      kindLabel: data.kindLabel,
+      distance: data.distanceLabel,
+      temperature: data.temperature,
+      diameter: data.diameter,
+      gravity: data.gravity,
+      year: data.year,
+      facts: data.facts
+    };
+  }
+
+  function init() {
+    sceneEl = document.querySelector("a-scene");
+    buildLights();
+    buildSky();
+    buildSystem();
+    buildVrUi();
+
+    const animator = document.createElement("a-entity");
+    animator.setAttribute("solar-animator", "");
+    sceneEl.appendChild(animator);
+
+    sceneEl.addEventListener("enter-vr", function () {
+      vrRoot.object3D.visible = true;
+    });
+    sceneEl.addEventListener("exit-vr", function () {
+      vrRoot.object3D.visible = false;
+    });
+
+    state.ready = true;
+    installReliableClicks();
+    notify();
+  }
+
+  // A-Frame updates the mouse ray on the next frame. A fast click can land
+  // before that happens, so refresh the ray during the mouse-down itself.
+  function installReliableClicks() {
+    const canvas = sceneEl.canvas;
+    canvas.addEventListener("mousedown", function (event) {
+      const cursor = sceneEl.components.cursor;
+      const raycaster = sceneEl.components.raycaster;
+      if (!cursor || !raycaster || cursor.data.rayOrigin !== "mouse") {
+        return;
+      }
+      cursor.onMouseMove(event);
+      raycaster.checkIntersections();
+    }, true);
+  }
+
+  function buildLights() {
+    // Ambient and fill light keep the night side of each planet visible.
+    // A pure Sun-only light would leave the near side of every planet black.
+    addLight("ambient", { color: "#b7c9ef", intensity: 0.85 });
+    const fill = addLight("directional", { color: "#d6e6ff", intensity: 0.65 });
+    fill.setAttribute("position", "1 4 8");
+  }
+
+  function addLight(type, props) {
+    const light = document.createElement("a-entity");
+    light.setAttribute("light", Object.assign({ type: type }, props));
+    sceneEl.appendChild(light);
+    return light;
+  }
+
+  function buildSky() {
+    const sky = document.createElement("a-sky");
+    sky.setAttribute("radius", "80");
+    sky.setAttribute("src", Textures.starfield());
+    sceneEl.appendChild(sky);
+  }
+
+  function buildSystem() {
+    systemEl = document.createElement("a-entity");
+    systemEl.setAttribute("id", "solar-system");
+    // Tilt the model toward the viewer, like a museum exhibit.
+    // The person stays at eye height and does not have to look straight down.
+    systemEl.setAttribute("position", "0 0.95 -0.15");
+    systemEl.setAttribute("rotation", "-50 0 0");
+    sceneEl.appendChild(systemEl);
+
+    SOLAR_BODIES.forEach(function (data) {
+      if (data.kind === "planet") {
+        systemEl.appendChild(createOrbitPath(data));
+      }
+      const body = createBody(data);
+      systemEl.appendChild(body.pivot);
+      state.bodies.push(body);
+      if (data.id === "sun") {
+        const lamp = document.createElement("a-entity");
+        lamp.setAttribute("light", "type: point; color: #ffe6b5; intensity: 1.5; distance: 30; decay: 0.35");
+        body.pivot.appendChild(lamp);
+      }
+    });
+  }
+
+  function createOrbitPath(data) {
+    const ring = document.createElement("a-ring");
+    const thickness = 0.012;
+    ring.setAttribute("radius-inner", data.distance - thickness);
+    ring.setAttribute("radius-outer", data.distance + thickness);
+    ring.setAttribute("rotation", "-90 0 0");
+    ring.setAttribute("material", {
+      color: "#8eb7ff",
+      shader: "flat",
+      transparent: true,
+      opacity: 0.42,
+      side: "double"
+    });
+    return ring;
+  }
+
+  function createBody(data) {
+    const pivot = document.createElement("a-entity");
+    pivot.setAttribute("class", "orbit-pivot");
+
+    const tilt = document.createElement("a-entity");
+    tilt.setAttribute("rotation", data.tilt + " 0 0");
+    pivot.appendChild(tilt);
+
+    const globe = document.createElement("a-sphere");
+    globe.setAttribute("class", "globe");
+    globe.setAttribute("radius", data.radius);
+    globe.setAttribute("segments-width", data.radius > 0.2 ? 48 : 32);
+    globe.setAttribute("segments-height", data.radius > 0.2 ? 32 : 24);
+    const material = {
+      src: Textures.forBody(data.id),
+      shader: "standard",
+      roughness: data.kind === "star" ? 0.42 : 0.82,
+      metalness: 0.02,
+      color: "#ffffff"
+    };
+    if (data.kind === "star") {
+      material.emissive = "#ff9a1f";
+      material.emissiveIntensity = 0.65;
+    }
+    globe.setAttribute("material", material);
+    tilt.appendChild(globe);
+
+    let clouds = null;
+    if (data.id === "earth") {
+      clouds = document.createElement("a-sphere");
+      clouds.setAttribute("radius", data.radius * 1.045);
+      clouds.setAttribute("material", {
+        src: Textures.clouds(),
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        side: "double"
+      });
+      tilt.appendChild(clouds);
+    }
+
+    if (data.rings) {
+      tilt.appendChild(createRings(data));
+    }
+
+    const label = document.createElement("a-text");
+    label.setAttribute("value", data.name);
+    label.setAttribute("align", "center");
+    label.setAttribute("anchor", "center");
+    label.setAttribute("color", "#f7fbff");
+    label.setAttribute("width", "1.25");
+    label.setAttribute("wrap-count", "10");
+    label.setAttribute("position", "0 " + (data.radius + 0.22) + " 0");
+    label.setAttribute("face-camera", "");
+    label.setAttribute("class", "planet-label");
+    pivot.appendChild(label);
+
+    const marker = document.createElement("a-ring");
+    marker.setAttribute("radius-inner", data.radius * 1.55);
+    marker.setAttribute("radius-outer", data.radius * 1.78);
+    marker.setAttribute("material", {
+      color: "#8fe9ff",
+      shader: "flat",
+      transparent: true,
+      opacity: 0.95,
+      side: "double"
+    });
+    marker.setAttribute("face-camera", "");
+    marker.setAttribute("visible", "false");
+    marker.setAttribute("class", "select-marker");
+    pivot.appendChild(marker);
+
+    const hit = document.createElement("a-sphere");
+    hit.setAttribute("class", "clickable " + (data.kind === "planet" ? "planet" : "star"));
+    hit.dataset.id = data.id;
+    hit.setAttribute("radius", Math.max(data.radius * 1.8, 0.2));
+    hit.setAttribute("material", "opacity: 0; transparent: true; depthWrite: false");
+    hit.addEventListener("click", onBodyClick);
+    hit.addEventListener("mouseenter", function () {
+      tilt.object3D.scale.set(1.12, 1.12, 1.12);
+      document.body.style.cursor = "pointer";
+    });
+    hit.addEventListener("mouseleave", function () {
+      tilt.object3D.scale.set(1, 1, 1);
+      document.body.style.cursor = "default";
+    });
+    pivot.appendChild(hit);
+
+    const angle = data.kind === "planet" ? data.distance * 1.7 : 0;
+    const body = {
+      data: data,
+      pivot: pivot,
+      globe: globe,
+      clouds: clouds,
+      label: label,
+      marker: marker,
+      angle: angle,
+      spinAngle: 0,
+      held: false,
+      orbits: data.kind === "planet",
+      orbitRate: data.orbitSeconds ? (Math.PI * 2) / data.orbitSeconds : 0,
+      spinRate: (Math.PI * 2) / data.spinSeconds,
+      startAngle: angle
+    };
+    placeOnOrbit(body);
+    return body;
+  }
+
+  function createRings(data) {
+    const group = document.createElement("a-entity");
+    // Two flat rings with a gap between them suggest Saturn's main rings.
+    addRing(group, data.radius * 1.28, data.radius * 1.48, "#d7c396", 0.9);
+    addRing(group, data.radius * 1.62, data.radius * 2.25, "#f0e2bf", 0.82);
+    group.setAttribute("rotation", "-90 0 0");
+
+    group.querySelectorAll("a-ring").forEach(function (ring) {
+      ring.setAttribute("class", "clickable");
+      ring.dataset.id = data.id;
+      ring.addEventListener("click", onBodyClick);
+    });
+    return group;
+  }
+
+  function addRing(parent, inner, outer, color, opacity) {
+    const ring = document.createElement("a-ring");
+    ring.setAttribute("radius-inner", inner);
+    ring.setAttribute("radius-outer", outer);
+    ring.setAttribute("material", {
+      color: color,
+      shader: "flat",
+      transparent: true,
+      opacity: opacity,
+      side: "double"
+    });
+    parent.appendChild(ring);
+  }
+
+  function raiseLabelsAbovePlanets() {
+    state.bodies.forEach(function (body) {
+      body.pivot.object3D.updateWorldMatrix(true, false);
+      body.pivot.object3D.getWorldPosition(worldPoint);
+      worldUp.set(worldPoint.x, worldPoint.y + body.data.radius + 0.26, worldPoint.z);
+      body.pivot.object3D.worldToLocal(worldUp);
+      body.label.object3D.position.copy(worldUp);
+      body.marker.object3D.position.set(0, 0, 0);
+    });
+  }
+
+  function onBodyClick(event) {
+    event.stopPropagation();
+    const id = event.currentTarget.dataset.id || event.currentTarget.getAttribute("data-id");
+    toggleSelect(id);
+  }
+
+  function toggleSelect(id) {
+    if (state.selectedId === id) {
+      closeInfo();
+      return;
+    }
+    select(id);
+  }
+
+  function select(id) {
+    const next = findRuntime(id);
+    if (!next) {
+      return;
+    }
+    if (state.selectedId && state.selectedId !== id) {
+      const previous = findRuntime(state.selectedId);
+      if (previous) {
+        previous.held = false;
+        previous.marker.setAttribute("visible", "false");
+      }
+    }
+    state.selectedId = id;
+    // Only the selected planet stops circling. Its spin keeps going.
+    next.held = next.orbits;
+    next.marker.setAttribute("visible", "true");
+    notify();
+  }
+
+  function closeInfo() {
+    if (state.selectedId) {
+      const current = findRuntime(state.selectedId);
+      if (current) {
+        current.held = false;
+        current.marker.setAttribute("visible", "false");
+      }
+    }
+    state.selectedId = null;
+    notify();
+  }
+
+  function findRuntime(id) {
+    return state.bodies.find(function (body) {
+      return body.data.id === id;
+    });
+  }
+
+  function togglePause() {
+    state.orbitsPaused = !state.orbitsPaused;
+    notify();
+  }
+
+  function setSpeed(value) {
+    const number = Number(value);
+    if (Number.isNaN(number)) {
+      return;
+    }
+    state.speed = Math.min(SPEED_MAX, Math.max(SPEED_MIN, number));
+    notify();
+  }
+
+  function stepSpeed(direction) {
+    setSpeed(Math.round((state.speed + direction * 0.25) * 100) / 100);
+  }
+
+  function toggleLabels() {
+    state.labelsVisible = !state.labelsVisible;
+    state.bodies.forEach(function (body) {
+      body.label.setAttribute("visible", state.labelsVisible);
+    });
+    notify();
+  }
+
+  function reset() {
+    state.speed = 1;
+    state.orbitsPaused = false;
+    state.labelsVisible = true;
+    state.selectedId = null;
+    Quiz.close();
+    state.bodies.forEach(function (body) {
+      body.held = false;
+      body.angle = body.startAngle;
+      body.spinAngle = 0;
+      body.label.setAttribute("visible", true);
+      body.marker.setAttribute("visible", "false");
+      placeOnOrbit(body);
+    });
+    notify();
+  }
+
+  function openQuiz() {
+    Quiz.open();
+    notify();
+  }
+
+  function closeQuiz() {
+    Quiz.close();
+    notify();
+  }
+
+  function answerQuiz(choiceIndex) {
+    Quiz.choose(choiceIndex);
+    notify();
+  }
+
+  function nextQuiz() {
+    if (Quiz.view().done) {
+      Quiz.open();
+    } else {
+      Quiz.next();
+    }
+    notify();
+  }
+
+  function buildVrUi() {
+    const rig = document.querySelector("#rig");
+    vrRoot = document.createElement("a-entity");
+    vrRoot.setAttribute("id", "vr-ui");
+    vrRoot.setAttribute("visible", "false");
+    rig.appendChild(vrRoot);
+
+    vrControls = makePanel(vrRoot, "-0.86 1.22 -1.4", "0 26 0", 0.76, 0.96);
+    vrText(vrControls, "ORBITVR", 0, 0.38, 0.5, 10, "#9ad7ff");
+    vrText(vrControls, "Point and press the trigger.", 0, 0.27, 0.55, 28, "#d5e9f8");
+
+    makeVrButton(vrControls, "Pause orbits", "-0.16 0.12 0.02", function () {
+      togglePause();
+    }, "vr-pause");
+    makeVrButton(vrControls, "Reset", "0.16 0.12 0.02", reset);
+    makeVrButton(vrControls, "Slower", "-0.16 -0.02 0.02", function () {
+      stepSpeed(-1);
+    });
+    makeVrButton(vrControls, "Faster", "0.16 -0.02 0.02", function () {
+      stepSpeed(1);
+    });
+    vrText(vrControls, "Speed 1×", 0, -0.16, 0.42, 14, "#e7f6ff", "vr-speed");
+    makeVrButton(vrControls, "Hide labels", "-0.16 -0.32 0.02", toggleLabels, "vr-labels");
+    makeVrButton(vrControls, "Quiz", "0.16 -0.32 0.02", openQuiz);
+
+    vrInfo = makePanel(vrRoot, "0.8 1.2 -1.28", "0 -24 0", 0.82, 1.16);
+    vrInfo.setAttribute("visible", "false");
+    vrText(vrInfo, "", 0, 0.48, 0.7, 14, "#ffffff", "vr-info-name");
+    vrText(vrInfo, "", 0, 0.38, 0.4, 16, "#8ecfff", "vr-info-kind");
+    vrText(vrInfo, "", -0.36, 0.26, 0.7, 40, "#d7ecff", "vr-info-distance", "left");
+    vrText(vrInfo, "", -0.36, 0.16, 0.7, 40, "#d7ecff", "vr-info-temp", "left");
+    vrText(vrInfo, "", -0.36, 0.06, 0.7, 40, "#d7ecff", "vr-info-diameter", "left");
+    vrText(vrInfo, "", -0.36, -0.04, 0.7, 40, "#d7ecff", "vr-info-gravity", "left");
+    vrText(vrInfo, "", -0.36, -0.14, 0.7, 42, "#d7ecff", "vr-info-year", "left");
+    vrText(vrInfo, "", -0.36, -0.26, 0.7, 38, "#f3fbff", "vr-info-fact-0", "left");
+    vrText(vrInfo, "", -0.36, -0.4, 0.7, 38, "#f3fbff", "vr-info-fact-1", "left");
+    makeVrButton(vrInfo, "Close", "0 -0.5 0.02", closeInfo);
+
+    vrQuiz = makePanel(vrRoot, "0 1.34 -1.15", "0 0 0", 0.78, 0.86);
+    vrQuiz.setAttribute("visible", "false");
+    vrText(vrQuiz, "Quiz", 0, 0.34, 0.4, 10, "#9ad7ff");
+    vrText(vrQuiz, "", 0, 0.24, 0.5, 22, "#d7ecff", "vr-quiz-progress");
+    vrText(vrQuiz, "", 0, 0.12, 0.68, 32, "#ffffff", "vr-quiz-question");
+    for (let i = 0; i < 4; i += 1) {
+      const column = i % 2 === 0 ? -0.17 : 0.17;
+      const row = i < 2 ? -0.04 : -0.17;
+      makeVrButton(vrQuiz, "", column + " " + row + " 0.01", function () {
+        answerQuiz(i);
+      }, "vr-quiz-choice-" + i);
+    }
+    vrText(vrQuiz, "", 0, -0.28, 0.66, 34, "#b7f0c8", "vr-quiz-feedback");
+    makeVrButton(vrQuiz, "Next", "-0.16 -0.36 0.01", nextQuiz, "vr-quiz-next");
+    makeVrButton(vrQuiz, "Close", "0.16 -0.36 0.01", closeQuiz, "vr-quiz-close");
+
+    const note = document.createElement("a-text");
+    note.setAttribute("value", "Sizes and distances are not to scale.");
+    note.setAttribute("align", "center");
+    note.setAttribute("color", "#9eb6d2");
+    note.setAttribute("width", "1.3");
+    note.setAttribute("wrap-count", "42");
+    note.setAttribute("position", "0 0.78 -1.55");
+    vrRoot.appendChild(note);
+  }
+
+  function makePanel(parent, position, rotation, width, height) {
+    const panel = document.createElement("a-entity");
+    panel.setAttribute("position", position);
+    panel.setAttribute("rotation", rotation);
+    parent.appendChild(panel);
+
+    const glow = document.createElement("a-plane");
+    glow.setAttribute("width", width + 0.03);
+    glow.setAttribute("height", height + 0.03);
+    glow.setAttribute("position", "0 0 -0.01");
+    glow.setAttribute("material", "color: #1c6cff; shader: flat; transparent: true; opacity: 0.35");
+    panel.appendChild(glow);
+
+    const plate = document.createElement("a-plane");
+    plate.setAttribute("width", width);
+    plate.setAttribute("height", height);
+    plate.setAttribute("material", "color: #07131f; shader: flat; transparent: true; opacity: 0.9");
+    panel.appendChild(plate);
+    return panel;
+  }
+
+  function vrText(parent, value, x, y, width, wrapCount, color, id, align) {
+    const text = document.createElement("a-text");
+    text.setAttribute("value", value);
+    text.setAttribute("position", x + " " + y + " 0.04");
+    text.setAttribute("width", width);
+    text.setAttribute("wrap-count", wrapCount);
+    text.setAttribute("color", color);
+    text.setAttribute("align", align || "center");
+    text.setAttribute("anchor", align === "left" ? "left" : "center");
+    text.setAttribute("baseline", "center");
+    if (id) {
+      text.setAttribute("id", id);
+    }
+    parent.appendChild(text);
+    return text;
+  }
+
+  function makeVrButton(parent, label, position, onClick, id) {
+    const button = document.createElement("a-entity");
+    button.setAttribute("position", position);
+    button.setAttribute("class", "clickable");
+    button.setAttribute("geometry", "primitive: plane; width: 0.3; height: 0.09");
+    button.setAttribute("material", "color: #12344c; shader: flat");
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      onClick();
+    });
+    button.addEventListener("mouseenter", function () {
+      button.setAttribute("material", "color", "#1d567a");
+    });
+    button.addEventListener("mouseleave", function () {
+      button.setAttribute("material", "color", "#12344c");
+    });
+    parent.appendChild(button);
+
+    const text = document.createElement("a-text");
+    text.setAttribute("value", label);
+    text.setAttribute("align", "center");
+    text.setAttribute("color", "#e9f7ff");
+    text.setAttribute("width", "0.28");
+    text.setAttribute("wrap-count", "16");
+    text.setAttribute("position", "0 0 0.01");
+    if (id) {
+      text.setAttribute("id", id);
+    }
+    button.appendChild(text);
+    return button;
+  }
+
+  function setVrText(id, value) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.setAttribute("value", value);
+    }
+  }
+
+  function updateVrPanels() {
+    if (!vrRoot) {
+      return;
+    }
+    const ui = getUiState();
+    setVrText("vr-pause", ui.orbitsPaused ? "Resume" : "Pause orbits");
+    setVrText("vr-labels", ui.labelsVisible ? "Hide labels" : "Show labels");
+    setVrText("vr-speed", "Speed " + formatSpeed(ui.speed));
+
+    vrInfo.object3D.visible = Boolean(ui.info);
+    if (ui.info) {
+      setVrText("vr-info-name", ui.info.name);
+      setVrText("vr-info-kind", ui.info.kindLabel);
+      setVrText("vr-info-distance", "Distance: " + ui.info.distance);
+      setVrText("vr-info-temp", "Temperature: " + ui.info.temperature);
+      setVrText("vr-info-diameter", "Diameter: " + ui.info.diameter);
+      setVrText("vr-info-gravity", "Gravity: " + ui.info.gravity);
+      setVrText("vr-info-year", "Year: " + ui.info.year);
+      setVrText("vr-info-fact-0", ui.info.facts[0]);
+      setVrText("vr-info-fact-1", ui.info.facts[1]);
+    }
+
+    const quiz = ui.quiz;
+    vrQuiz.object3D.visible = Boolean(quiz.open);
+    if (!quiz.open) {
+      return;
+    }
+
+    if (quiz.done) {
+      setVrText("vr-quiz-progress", "Finished");
+      setVrText("vr-quiz-question", "You scored " + quiz.score + " / " + quiz.total);
+      setVrText("vr-quiz-feedback", quiz.feedback);
+      setVrText("vr-quiz-next", "Try again");
+      setButtonVisible("vr-quiz-next", true);
+      for (let i = 0; i < 4; i += 1) {
+        setChoiceVisible(i, false);
+      }
+      return;
+    }
+
+    setVrText("vr-quiz-progress", "Question " + (quiz.index + 1) + " of " + quiz.total);
+    setVrText("vr-quiz-question", quiz.question);
+    setVrText("vr-quiz-feedback", quiz.feedback || "");
+    setVrText("vr-quiz-next", "Next");
+    setButtonVisible("vr-quiz-next", quiz.phase === "feedback");
+    const showChoices = quiz.phase === "ask";
+    quiz.choices.forEach(function (choice, i) {
+      setVrText("vr-quiz-choice-" + i, showChoices ? choice : "");
+      setChoiceVisible(i, showChoices);
+    });
+  }
+
+  function setButtonVisible(textId, visible) {
+    const text = document.getElementById(textId);
+    if (text && text.parentElement) {
+      text.parentElement.setAttribute("visible", visible);
+    }
+  }
+
+  function setChoiceVisible(index, visible) {
+    const text = document.getElementById("vr-quiz-choice-" + index);
+    if (!text || !text.parentElement) {
+      return;
+    }
+    text.parentElement.setAttribute("visible", visible);
+  }
+
+  function formatSpeed(value) {
+    const rounded = Math.round(value * 100) / 100;
+    return (rounded % 1 === 0 ? rounded.toFixed(0) : String(rounded)) + "×";
+  }
+
+  return {
+    init: init,
+    setUpdater: function (fn) {
+      onChange = fn;
+    },
+    getUiState: getUiState,
+    toggleSelect: toggleSelect,
+    select: select,
+    closeInfo: closeInfo,
+    togglePause: togglePause,
+    setSpeed: setSpeed,
+    stepSpeed: stepSpeed,
+    toggleLabels: toggleLabels,
+    reset: reset,
+    openQuiz: openQuiz,
+    closeQuiz: closeQuiz,
+    answerQuiz: answerQuiz,
+    nextQuiz: nextQuiz,
+    notify: notify,
+    formatSpeed: formatSpeed
+  };
+})();

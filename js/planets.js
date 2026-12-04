@@ -1,0 +1,206 @@
+// Planet facts and the simplified sizes used in the 3D scene.
+// Real distances would make the outer planets invisible, so `distance`
+// and `radius` are display sizes. The on-screen disclaimer says so.
+//
+// `orbitSeconds` is how long one lap around the Sun takes at 1× speed.
+// `spinSeconds` is how long the planet takes to turn once. Both are
+// slowed down so they are easy to watch.
+
+const SOLAR_BODIES = [
+  {
+    id: "sun",
+    name: "Sun",
+    kind: "star",
+    kindLabel: "Star",
+    distanceLabel: "Center of the solar system",
+    temperature: "5,500°C at the surface",
+    diameter: "1.39 million km",
+    gravity: "274 m/s²",
+    year: "230 million years, around the galaxy",
+    facts: [
+      "The Sun holds about 99.8% of all the mass in the solar system.",
+      "Its light comes from hydrogen atoms fusing into helium in the core."
+    ],
+    radius: 0.5,
+    distance: 0,
+    tilt: 7,
+    orbitSeconds: 0,
+    spinSeconds: 40,
+    color: "#ffb02e"
+  },
+  {
+    id: "mercury",
+    name: "Mercury",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "57.9 million km",
+    temperature: "167°C average",
+    diameter: "4,879 km",
+    gravity: "3.7 m/s²",
+    year: "88 Earth days",
+    facts: [
+      "Mercury is the smallest planet in the solar system.",
+      "One sunrise-to-sunrise day there lasts 176 Earth days, longer than its year."
+    ],
+    radius: 0.09,
+    distance: 1.15,
+    tilt: 0,
+    orbitSeconds: 16,
+    spinSeconds: 18,
+    color: "#b9b3a8"
+  },
+  {
+    id: "venus",
+    name: "Venus",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "108.2 million km",
+    temperature: "464°C average",
+    diameter: "12,104 km",
+    gravity: "8.9 m/s²",
+    year: "225 Earth days",
+    facts: [
+      "Venus is the hottest planet because its thick clouds trap heat.",
+      "It spins in the opposite direction from most of the other planets."
+    ],
+    radius: 0.13,
+    distance: 1.58,
+    tilt: 3,
+    orbitSeconds: 24,
+    spinSeconds: 26,
+    color: "#e6c98a"
+  },
+  {
+    id: "earth",
+    name: "Earth",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "149.6 million km",
+    temperature: "15°C average",
+    diameter: "12,742 km",
+    gravity: "9.8 m/s²",
+    year: "365.25 Earth days",
+    facts: [
+      "Earth is the only planet known to have liquid water and life.",
+      "About 71% of its surface is covered by oceans."
+    ],
+    radius: 0.135,
+    distance: 2.05,
+    tilt: 23,
+    orbitSeconds: 32,
+    spinSeconds: 14,
+    color: "#2f6fbe"
+  },
+  {
+    id: "mars",
+    name: "Mars",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "227.9 million km",
+    temperature: "−63°C average",
+    diameter: "6,779 km",
+    gravity: "3.7 m/s²",
+    year: "687 Earth days",
+    facts: [
+      "Iron oxide dust makes Mars look red.",
+      "Olympus Mons, its largest volcano, is the tallest in the solar system."
+    ],
+    radius: 0.1,
+    distance: 2.55,
+    tilt: 25,
+    orbitSeconds: 42,
+    spinSeconds: 15,
+    color: "#c15b32"
+  },
+  {
+    id: "jupiter",
+    name: "Jupiter",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "778.5 million km",
+    temperature: "−110°C at the cloud tops",
+    diameter: "139,820 km",
+    gravity: "24.8 m/s²",
+    year: "12 Earth years",
+    facts: [
+      "The Great Red Spot is a storm bigger than Earth.",
+      "Jupiter is the largest planet and has more than 90 moons."
+    ],
+    radius: 0.32,
+    distance: 3.35,
+    tilt: 3,
+    orbitSeconds: 56,
+    spinSeconds: 10,
+    color: "#d2b48a"
+  },
+  {
+    id: "saturn",
+    name: "Saturn",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "1.43 billion km",
+    temperature: "−140°C at the cloud tops",
+    diameter: "116,460 km",
+    gravity: "10.4 m/s²",
+    year: "29 Earth years",
+    facts: [
+      "Saturn’s rings are made mostly of chunks of ice and rock.",
+      "It is the least dense planet. It would float if there were a big enough ocean."
+    ],
+    radius: 0.27,
+    distance: 4.25,
+    tilt: 27,
+    orbitSeconds: 70,
+    spinSeconds: 11,
+    color: "#e6d3a4",
+    rings: true
+  },
+  {
+    id: "uranus",
+    name: "Uranus",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "2.87 billion km",
+    temperature: "−195°C average",
+    diameter: "50,724 km",
+    gravity: "8.9 m/s²",
+    year: "84 Earth years",
+    facts: [
+      "Uranus rotates on its side, likely after a huge collision long ago.",
+      "Methane gas in its atmosphere gives it a blue-green color."
+    ],
+    radius: 0.18,
+    distance: 5.05,
+    tilt: 90,
+    orbitSeconds: 84,
+    spinSeconds: 16,
+    color: "#7fd0d4"
+  },
+  {
+    id: "neptune",
+    name: "Neptune",
+    kind: "planet",
+    kindLabel: "Planet",
+    distanceLabel: "4.50 billion km",
+    temperature: "−200°C average",
+    diameter: "49,244 km",
+    gravity: "11.2 m/s²",
+    year: "165 Earth years",
+    facts: [
+      "Neptune has the fastest winds in the solar system.",
+      "Astronomers predicted Neptune with mathematics before anyone saw it."
+    ],
+    radius: 0.175,
+    distance: 5.8,
+    tilt: 28,
+    orbitSeconds: 98,
+    spinSeconds: 16,
+    color: "#3d5fdd"
+  }
+];
+
+function getBody(id) {
+  return SOLAR_BODIES.find(function (body) {
+    return body.id === id;
+  });
+}

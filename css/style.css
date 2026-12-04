@@ -1,0 +1,327 @@
+/* Flat screen interface. The 3D scene sits behind these panels.
+   Inside a headset the HTML is hidden and the VR panels take over. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #e7f3ff;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+a-scene {
+  position: fixed;
+  inset: 0;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#hud button,
+#hud input,
+#info-card,
+#quiz,
+#quiz button {
+  pointer-events: auto;
+}
+
+#topbar,
+#help,
+#disclaimer,
+#toolbar,
+#info-card {
+  pointer-events: auto;
+}
+
+#topbar {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.brand {
+  margin: 0;
+  letter-spacing: 0.28em;
+  font-size: 13px;
+  color: #8ecfff;
+}
+
+h1 {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 650;
+  text-shadow: 0 0 18px rgba(80, 160, 255, 0.35);
+}
+
+#help {
+  position: absolute;
+  top: 92px;
+  left: 16px;
+  max-width: 420px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(130, 186, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(5, 14, 28, 0.72);
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+#disclaimer {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 24px));
+  margin: 0;
+  color: #b7cbe4;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 6px #000;
+  pointer-events: none;
+}
+
+#enter-vr {
+  border: 1px solid #8ecfff;
+  background: #12344c;
+  color: #f4fbff;
+  border-radius: 999px;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(80, 170, 255, 0.35);
+}
+
+#enter-vr:hover,
+#enter-vr:focus-visible {
+  background: #1b5278;
+  outline: none;
+}
+
+#info-card {
+  display: none;
+  position: absolute;
+  top: 92px;
+  right: 16px;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 180px);
+  overflow: auto;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 198, 255, 0.45);
+  background: rgba(6, 16, 32, 0.88);
+  box-shadow: 0 0 28px rgba(40, 120, 255, 0.22);
+}
+
+#info-card.is-open {
+  display: block;
+}
+
+#info-card h2 {
+  margin: 0 36px 0 0;
+  font-size: 28px;
+}
+
+.kind {
+  margin: 2px 0 12px;
+  color: #8ecfff;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+#close-info {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+dt {
+  color: #93b4d4;
+  font-size: 12px;
+}
+
+dd {
+  margin: 0;
+  font-size: 16px;
+}
+
+#info-card ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+#info-card li + li {
+  margin-top: 6px;
+}
+
+#toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(920px, calc(100vw - 24px));
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(130, 186, 255, 0.28);
+  background: rgba(5, 14, 28, 0.82);
+}
+
+button,
+#toolbar label {
+  font: inherit;
+  color: #e9f7ff;
+}
+
+#toolbar button,
+#close-info,
+.quiz-card button {
+  border: 1px solid #3d7ea8;
+  background: #123044;
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #1b5278;
+  outline: none;
+}
+
+#toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+}
+
+input[type="range"] {
+  width: 120px;
+  accent-color: #7ecbff;
+}
+
+#quiz {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 4, 16, 0.62);
+}
+
+#quiz[hidden] {
+  display: none;
+}
+
+.quiz-card {
+  width: min(520px, 100%);
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(140, 198, 255, 0.45);
+  background: rgba(6, 16, 32, 0.96);
+  box-shadow: 0 0 32px rgba(40, 120, 255, 0.25);
+}
+
+.quiz-card h2 {
+  margin: 0 0 8px;
+}
+
+#quiz-progress,
+#quiz-feedback {
+  color: #b7d7f5;
+}
+
+#quiz-question {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+#quiz-choices {
+  display: grid;
+  gap: 8px;
+}
+
+#quiz-choices button {
+  text-align: left;
+  border-radius: 12px;
+}
+
+.quiz-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #02030c;
+  color: #d7ecff;
+  font-size: 20px;
+}
+
+#loading.is-hidden {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  h1 {
+    font-size: 22px;
+  }
+
+  #disclaimer {
+    bottom: 108px;
+    font-size: 12px;
+  }
+
+  #help {
+    max-width: 220px;
+    font-size: 12px;
+  }
+
+  #info-card {
+    top: auto;
+    bottom: 84px;
+    max-height: 42vh;
+  }
+}
