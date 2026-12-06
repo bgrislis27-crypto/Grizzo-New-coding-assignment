@@ -26,7 +26,35 @@ const OrbitVR = (function () {
   const worldUp = new THREE.Vector3();
   const worldPoint = new THREE.Vector3();
 
-  // Turns a name tag toward the headset or desktop camera.
+  // Saturn's ring picture is a strip: the left edge is the inside of the ring.
+  // A-Frame's default coordinates do not match that, so this rewrites them.
+  AFRAME.registerComponent("ring-map", {
+  schema: {
+    inner: { type: "number", default: 1 },
+    outer: { type: "number", default: 2 }
+  },
+  init: function () {
+    const remap = this.remap.bind(this);
+    this.el.addEventListener("object3dset", remap);
+    this.el.addEventListener("loaded", remap);
+  },
+  remap: function () {
+    const mesh = this.el.getObject3D("mesh");
+    if (!mesh || !mesh.geometry || !mesh.geometry.attributes.position) {
+      return;
+    }
+    const positions = mesh.geometry.attributes.position;
+    const coords = mesh.geometry.attributes.uv;
+    const span = this.data.outer - this.data.inner || 1;
+    for (let i = 0; i < positions.count; i += 1) {
+      const radius = Math.hypot(positions.getX(i), positions.getY(i));
+      coords.setXY(i, (radius - this.data.inner) / span, 0.5);
+    }
+    coords.needsUpdate = true;
+  }
+});
+
+// Turns a name tag toward the headset or desktop camera.
   // A-Frame text faces +Z, which is the same direction lookAt uses.
   AFRAME.registerComponent("face-camera", {
     init: function () {
@@ -141,11 +169,11 @@ const OrbitVR = (function () {
   }
 
   function buildLights() {
-    // Ambient and fill light keep the night side of each planet visible.
-    // A pure Sun-only light would leave the near side of every planet black.
-    addLight("ambient", { color: "#b7c9ef", intensity: 0.85 });
-    const fill = addLight("directional", { color: "#d6e6ff", intensity: 0.65 });
-    fill.setAttribute("position", "1 4 8");
+    // A dim blue fill keeps the night side from turning pure black.
+    // Most of the light still comes from the Sun, so each planet has a day side.
+    addLight("ambient", { color: "#8ea0c4", intensity: 0.38 });
+    const fill = addLight("directional", { color: "#c5d7ff", intensity: 0.28 });
+    fill.setAttribute("position", "2 3 8");
   }
 
   function addLight(type, props) {
@@ -180,7 +208,7 @@ const OrbitVR = (function () {
       state.bodies.push(body);
       if (data.id === "sun") {
         const lamp = document.createElement("a-entity");
-        lamp.setAttribute("light", "type: point; color: #ffe6b5; intensity: 1.5; distance: 30; decay: 0.35");
+        lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 2.6; distance: 40; decay: 0.22");
         body.pivot.appendChild(lamp);
       }
     });
@@ -213,18 +241,20 @@ const OrbitVR = (function () {
     const globe = document.createElement("a-sphere");
     globe.setAttribute("class", "globe");
     globe.setAttribute("radius", data.radius);
-    globe.setAttribute("segments-width", data.radius > 0.2 ? 48 : 32);
-    globe.setAttribute("segments-height", data.radius > 0.2 ? 32 : 24);
+    globe.setAttribute("segments-width", "64");
+    globe.setAttribute("segments-height", "48");
     const material = {
       src: Textures.forBody(data.id),
       shader: "standard",
-      roughness: data.kind === "star" ? 0.42 : 0.82,
-      metalness: 0.02,
+      roughness: data.kind === "star" ? 1 : 0.85,
+      metalness: 0,
       color: "#ffffff"
     };
     if (data.kind === "star") {
-      material.emissive = "#ff9a1f";
-      material.emissiveIntensity = 0.65;
+      // Keep the Sun's photograph visible, and add a warm glow on top.
+      material.emissive = "#ffb15a";
+      material.emissiveIntensity = 0.75;
+      material.roughness = 0.55;
     }
     globe.setAttribute("material", material);
     tilt.appendChild(globe);
@@ -232,15 +262,24 @@ const OrbitVR = (function () {
     let clouds = null;
     if (data.id === "earth") {
       clouds = document.createElement("a-sphere");
-      clouds.setAttribute("radius", data.radius * 1.045);
+      clouds.setAttribute("radius", data.radius * 1.02);
+      clouds.setAttribute("segments-width", "48");
+      clouds.setAttribute("segments-height", "32");
       clouds.setAttribute("material", {
         src: Textures.clouds(),
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.95,
         depthWrite: false,
         side: "double"
       });
       tilt.appendChild(clouds);
+      tilt.appendChild(createAtmosphere(data.radius, "#9ecbff", 1.08, 0.22));
+    }
+    if (data.id === "venus") {
+      tilt.appendChild(createAtmosphere(data.radius, "#f0d7a0", 1.06, 0.16));
+    }
+    if (data.id === "mars") {
+      tilt.appendChild(createAtmosphere(data.radius, "#e08a62", 1.05, 0.1));
     }
 
     if (data.rings) {
@@ -310,33 +349,46 @@ const OrbitVR = (function () {
     return body;
   }
 
-  function createRings(data) {
-    const group = document.createElement("a-entity");
-    // Two flat rings with a gap between them suggest Saturn's main rings.
-    addRing(group, data.radius * 1.28, data.radius * 1.48, "#d7c396", 0.9);
-    addRing(group, data.radius * 1.62, data.radius * 2.25, "#f0e2bf", 0.82);
-    group.setAttribute("rotation", "-90 0 0");
-
-    group.querySelectorAll("a-ring").forEach(function (ring) {
-      ring.setAttribute("class", "clickable");
-      ring.dataset.id = data.id;
-      ring.addEventListener("click", onBodyClick);
-    });
-    return group;
-  }
-
-  function addRing(parent, inner, outer, color, opacity) {
-    const ring = document.createElement("a-ring");
-    ring.setAttribute("radius-inner", inner);
-    ring.setAttribute("radius-outer", outer);
-    ring.setAttribute("material", {
+  function createAtmosphere(radius, color, scale, opacity) {
+    const shell = document.createElement("a-sphere");
+    shell.setAttribute("radius", radius * scale);
+    shell.setAttribute("segments-width", "32");
+    shell.setAttribute("segments-height", "24");
+    shell.setAttribute("material", {
       color: color,
       shader: "flat",
       transparent: true,
       opacity: opacity,
-      side: "double"
+      side: "back",
+      blending: "additive",
+      depthWrite: false
     });
-    parent.appendChild(ring);
+    return shell;
+  }
+
+  function createRings(data) {
+    const group = document.createElement("a-entity");
+    const inner = data.radius * 1.22;
+    const outer = data.radius * 2.32;
+    const ring = document.createElement("a-ring");
+    ring.setAttribute("radius-inner", inner);
+    ring.setAttribute("radius-outer", outer);
+    ring.setAttribute("segments-theta", "128");
+    ring.setAttribute("material", {
+      src: Textures.rings(),
+      shader: "flat",
+      transparent: true,
+      opacity: 0.95,
+      side: "double",
+      depthWrite: false
+    });
+    ring.setAttribute("ring-map", "inner: " + inner + "; outer: " + outer);
+    ring.setAttribute("class", "clickable");
+    ring.dataset.id = data.id;
+    ring.addEventListener("click", onBodyClick);
+    group.appendChild(ring);
+    group.setAttribute("rotation", "-90 0 0");
+    return group;
   }
 
   function raiseLabelsAbovePlanets() {

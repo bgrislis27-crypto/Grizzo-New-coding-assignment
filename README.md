@@ -13,7 +13,7 @@ Sizes and distances are exaggerated so every planet is visible. The page says th
 | `index.html` | Page, buttons, and the A-Frame scene |
 | `css/style.css` | The flat-screen panels |
 | `js/planets.js` | Planet facts, order, and display sizes |
-| `js/textures.js` | Draws the star field and planet surfaces |
+| `js/textures.js` | Points each planet at its photograph |
 | `js/scene.js` | Builds the 3D model, orbits, and VR panels |
 | `js/quiz.js` | The five-question quiz |
 | `js/main.js` | Connects the on-screen buttons to the scene |
@@ -66,6 +66,6 @@ You can also use GitHub Desktop or the GitHub website to upload the files. The s
 
 - The eight planets are in order: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
 - Saturn has rings. Uranus is tilted on its side.
-- Textures are drawn in the browser so the project does not depend on image downloads.
+- Planet photographs are in `assets/textures/`. They are [Solar System Scope](https://www.solarsystemscope.com/textures/) maps based on NASA imagery, shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Earth’s cloud picture was changed so the black background is transparent.
 - Facts live in `js/planets.js` if you want to edit them.
 - Display distances live in that same file (`distance` and `radius`). Those numbers are not real kilometers.
