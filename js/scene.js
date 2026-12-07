@@ -10,6 +10,7 @@ const OrbitVR = (function () {
     speed: 1,
     orbitsPaused: false,
     labelsVisible: true,
+    beltVisible: true,
     selectedId: null,
     bodies: [],
     ready: false
@@ -81,15 +82,20 @@ const OrbitVR = (function () {
       const dt = Math.min(deltaMs, 50) / 1000;
       state.bodies.forEach(function (body) {
         body.spinAngle += dt * body.spinRate;
-        body.globe.object3D.rotation.y = body.spinAngle;
+        if (body.path !== "belt") {
+          body.globe.object3D.rotation.y = body.spinAngle;
+        }
         if (body.clouds) {
           body.clouds.object3D.rotation.y = body.spinAngle * 1.15;
         }
         if (!body.orbits || state.orbitsPaused || body.held) {
+          if (body.tail) {
+            aimTail(body);
+          }
           return;
         }
         body.angle += dt * body.orbitRate * state.speed;
-        placeOnOrbit(body);
+        moveBody(body);
       });
     }
   });
@@ -98,6 +104,32 @@ const OrbitVR = (function () {
     const x = Math.cos(body.angle) * body.data.distance;
     const z = Math.sin(body.angle) * body.data.distance;
     body.pivot.object3D.position.set(x, 0, z);
+  }
+
+  function moveBody(body) {
+    if (body.path === "belt") {
+      body.pivot.object3D.rotation.y = body.angle;
+      return;
+    }
+    if (body.path === "ellipse") {
+      const x = Math.cos(body.angle) * body.ellipseA;
+      const z = Math.sin(body.angle) * body.ellipseB;
+      body.pivot.object3D.position.set(x, 0, z);
+      aimTail(body);
+      return;
+    }
+    placeOnOrbit(body);
+  }
+
+  // Points the comet's tail away from the Sun.
+  function aimTail(body) {
+    if (!body.tail || !systemEl) {
+      return;
+    }
+    const sun = new THREE.Vector3();
+    systemEl.object3D.getWorldPosition(sun);
+    body.tail.object3D.lookAt(sun);
+    body.tail.object3D.rotateY(Math.PI);
   }
 
   function notify() {
@@ -111,6 +143,7 @@ const OrbitVR = (function () {
       speed: state.speed,
       orbitsPaused: state.orbitsPaused,
       labelsVisible: state.labelsVisible,
+      beltVisible: state.beltVisible,
       info: selected ? toInfo(selected) : null,
       quiz: Quiz.view()
     };
@@ -121,6 +154,7 @@ const OrbitVR = (function () {
       id: data.id,
       name: data.name,
       kindLabel: data.kindLabel,
+      distanceTitle: data.distanceTitle || "Distance from the Sun",
       distance: data.distanceLabel,
       temperature: data.temperature,
       diameter: data.diameter,
@@ -210,9 +244,19 @@ const OrbitVR = (function () {
         const lamp = document.createElement("a-entity");
         lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 2.6; distance: 40; decay: 0.22");
         body.pivot.appendChild(lamp);
+        body.pivot.appendChild(createCorona());
+      }
+      if (data.id === "earth") {
+        earthPivot = body.pivot;
       }
     });
+
+    buildMoon(earthPivot);
+    buildBelt();
+    buildComet();
   }
+
+  let earthPivot = null;
 
   function createOrbitPath(data) {
     const ring = document.createElement("a-ring");
@@ -244,12 +288,20 @@ const OrbitVR = (function () {
     globe.setAttribute("segments-width", "64");
     globe.setAttribute("segments-height", "48");
     const material = {
-      src: Textures.forBody(data.id),
       shader: "standard",
       roughness: data.kind === "star" ? 1 : 0.85,
       metalness: 0,
       color: "#ffffff"
     };
+    if (data.texture === "moon") {
+      material.src = Textures.moon();
+    } else if (data.texture === "color") {
+      material.color = data.color || "#ffffff";
+      material.emissive = data.color || "#ffffff";
+      material.emissiveIntensity = data.tail ? 0.85 : 0.2;
+    } else {
+      material.src = Textures.forBody(data.id);
+    }
     if (data.kind === "star") {
       // Keep the Sun's photograph visible, and add a warm glow on top.
       material.emissive = "#ffb15a";
@@ -291,7 +343,7 @@ const OrbitVR = (function () {
     label.setAttribute("align", "center");
     label.setAttribute("anchor", "center");
     label.setAttribute("color", "#f7fbff");
-    label.setAttribute("width", "1.25");
+    label.setAttribute("width", data.labelWidth || "1.25");
     label.setAttribute("wrap-count", "10");
     label.setAttribute("position", "0 " + (data.radius + 0.22) + " 0");
     label.setAttribute("face-camera", "");
@@ -314,9 +366,9 @@ const OrbitVR = (function () {
     pivot.appendChild(marker);
 
     const hit = document.createElement("a-sphere");
-    hit.setAttribute("class", "clickable " + (data.kind === "planet" ? "planet" : "star"));
+    hit.setAttribute("class", "clickable " + (data.kind === "planet" ? "planet" : data.kind));
     hit.dataset.id = data.id;
-    hit.setAttribute("radius", Math.max(data.radius * 1.8, 0.2));
+    hit.setAttribute("radius", data.hitRadius || Math.max(data.radius * 1.8, 0.2));
     hit.setAttribute("material", "opacity: 0; transparent: true; depthWrite: false");
     hit.addEventListener("click", onBodyClick);
     hit.addEventListener("mouseenter", function () {
@@ -329,7 +381,11 @@ const OrbitVR = (function () {
     });
     pivot.appendChild(hit);
 
-    const angle = data.kind === "planet" ? data.distance * 1.7 : 0;
+    const angle = data.kind === "planet" ? data.distance * 1.7 : 0.4;
+    const tail = data.tail ? createTail() : null;
+    if (tail) {
+      pivot.appendChild(tail);
+    }
     const body = {
       data: data,
       pivot: pivot,
@@ -337,16 +393,157 @@ const OrbitVR = (function () {
       clouds: clouds,
       label: label,
       marker: marker,
+      tail: tail,
       angle: angle,
       spinAngle: 0,
       held: false,
-      orbits: data.kind === "planet",
+      orbits: data.kind !== "star",
+      path: data.path || "circle",
+      ellipseA: data.ellipseA || 0,
+      ellipseB: data.ellipseB || 0,
       orbitRate: data.orbitSeconds ? (Math.PI * 2) / data.orbitSeconds : 0,
       spinRate: (Math.PI * 2) / data.spinSeconds,
       startAngle: angle
     };
-    placeOnOrbit(body);
+    moveBody(body);
     return body;
+  }
+
+  function createCorona() {
+    const glow = document.createElement("a-plane");
+    glow.setAttribute("width", "2.6");
+    glow.setAttribute("height", "2.6");
+    glow.setAttribute("material", {
+      src: Textures.corona(),
+      shader: "flat",
+      transparent: true,
+      opacity: 0.95,
+      blending: "additive",
+      depthWrite: false,
+      side: "double"
+    });
+    glow.setAttribute("face-camera", "");
+    return glow;
+  }
+
+  function createTail() {
+    const tail = document.createElement("a-entity");
+    for (let i = 1; i <= 6; i += 1) {
+      const bit = document.createElement("a-sphere");
+      bit.setAttribute("radius", String(0.055 - i * 0.006));
+      bit.setAttribute("position", "0 0 " + (i * 0.18));
+      bit.setAttribute("segments-width", "10");
+      bit.setAttribute("segments-height", "8");
+      bit.setAttribute("material", {
+        color: i < 3 ? "#fff4cc" : "#9ec8ff",
+        shader: "flat",
+        transparent: true,
+        opacity: String(0.5 - i * 0.06),
+        blending: "additive",
+        depthWrite: false
+      });
+      tail.appendChild(bit);
+    }
+    return tail;
+  }
+
+  function buildMoon(parent) {
+    const moon = createBody(getBody("moon"));
+    parent.appendChild(moon.pivot);
+    state.bodies.push(moon);
+
+    const path = document.createElement("a-ring");
+    path.setAttribute("radius-inner", "0.49");
+    path.setAttribute("radius-outer", "0.51");
+    path.setAttribute("rotation", "-90 0 0");
+    path.setAttribute("material", {
+      color: "#d7e6ff",
+      shader: "flat",
+      transparent: true,
+      opacity: 0.55,
+      side: "double"
+    });
+    parent.appendChild(path);
+  }
+
+  function buildComet() {
+    const holder = document.createElement("a-entity");
+    holder.setAttribute("rotation", "30 18 0");
+    const comet = createBody(getBody("comet"));
+    holder.appendChild(comet.pivot);
+    systemEl.appendChild(holder);
+    state.bodies.push(comet);
+  }
+
+  function buildBelt() {
+    const data = getBody("asteroid-belt");
+    const group = document.createElement("a-entity");
+    const rand = makeRand(11);
+    for (let i = 0; i < 84; i += 1) {
+      const rock = document.createElement("a-sphere");
+      const angle = (i / 84) * Math.PI * 2;
+      const dist = 2.8 + rand() * 0.45;
+      const y = (rand() - 0.5) * 0.12;
+      rock.setAttribute("position", (Math.cos(angle) * dist) + " " + y + " " + (Math.sin(angle) * dist));
+      const clickable = i % 12 === 0;
+      rock.setAttribute("radius", clickable ? "0.045" : String(0.012 + rand() * 0.016));
+      rock.setAttribute("segments-width", "8");
+      rock.setAttribute("segments-height", "6");
+      rock.setAttribute("material", {
+        color: rand() > 0.55 ? "#b5a48c" : "#6d5e4e",
+        roughness: 1,
+        shader: "standard"
+      });
+      if (clickable) {
+        rock.setAttribute("class", "clickable belt");
+        rock.dataset.id = "asteroid-belt";
+        rock.addEventListener("click", onBodyClick);
+      }
+      group.appendChild(rock);
+    }
+
+    const label = document.createElement("a-entity");
+    group.appendChild(label);
+
+    const marker = document.createElement("a-ring");
+    marker.setAttribute("radius-inner", "2.78");
+    marker.setAttribute("radius-outer", "3.28");
+    marker.setAttribute("rotation", "-90 0 0");
+    marker.setAttribute("material", {
+      color: "#8fe9ff",
+      shader: "flat",
+      transparent: true,
+      opacity: 0.35,
+      side: "double"
+    });
+    marker.setAttribute("visible", "false");
+    group.appendChild(marker);
+
+    systemEl.appendChild(group);
+    state.bodies.push({
+      data: data,
+      pivot: group,
+      globe: group,
+      label: label,
+      marker: marker,
+      tail: null,
+      angle: 0,
+      spinAngle: 0,
+      held: false,
+      orbits: true,
+      path: "belt",
+      orbitRate: (Math.PI * 2) / data.orbitSeconds,
+      spinRate: 0,
+      startAngle: 0
+    });
+  }
+
+  function makeRand(seed) {
+    let value = seed;
+    return function () {
+      value = (value * 16807) % 2147483647;
+      return (value - 1) / 2147483646;
+    };
   }
 
   function createAtmosphere(radius, color, scale, opacity) {
@@ -491,9 +688,29 @@ const OrbitVR = (function () {
       body.spinAngle = 0;
       body.label.setAttribute("visible", true);
       body.marker.setAttribute("visible", "false");
-      placeOnOrbit(body);
+      moveBody(body);
     });
+    state.beltVisible = true;
+    const belt = findRuntime("asteroid-belt");
+    if (belt) {
+      belt.pivot.setAttribute("visible", true);
+    }
     notify();
+  }
+
+  function toggleBelt() {
+    state.beltVisible = !state.beltVisible;
+    const belt = findRuntime("asteroid-belt");
+    if (belt) {
+      belt.pivot.setAttribute("visible", state.beltVisible);
+    }
+    notify();
+  }
+
+  function surprise() {
+    const ids = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "moon", "comet"];
+    const pick = ids[Math.floor(Math.random() * ids.length)];
+    select(pick);
   }
 
   function openQuiz() {
@@ -527,7 +744,7 @@ const OrbitVR = (function () {
     vrRoot.setAttribute("visible", "false");
     rig.appendChild(vrRoot);
 
-    vrControls = makePanel(vrRoot, "-0.86 1.22 -1.4", "0 26 0", 0.76, 0.96);
+    vrControls = makePanel(vrRoot, "-0.86 1.18 -1.4", "0 26 0", 0.76, 1.12);
     vrText(vrControls, "ORBITVR", 0, 0.38, 0.5, 10, "#9ad7ff");
     vrText(vrControls, "Point and press the trigger.", 0, 0.27, 0.55, 28, "#d5e9f8");
 
@@ -543,7 +760,8 @@ const OrbitVR = (function () {
     });
     vrText(vrControls, "Speed 1×", 0, -0.16, 0.42, 14, "#e7f6ff", "vr-speed");
     makeVrButton(vrControls, "Hide labels", "-0.16 -0.32 0.02", toggleLabels, "vr-labels");
-    makeVrButton(vrControls, "Quiz", "0.16 -0.32 0.02", openQuiz);
+    makeVrButton(vrControls, "Surprise", "0.16 -0.32 0.02", surprise, "vr-surprise");
+    makeVrButton(vrControls, "Quiz", "0 -0.44 0.02", openQuiz);
 
     vrInfo = makePanel(vrRoot, "0.8 1.2 -1.28", "0 -24 0", 0.82, 1.16);
     vrInfo.setAttribute("visible", "false");
@@ -746,6 +964,8 @@ const OrbitVR = (function () {
     setSpeed: setSpeed,
     stepSpeed: stepSpeed,
     toggleLabels: toggleLabels,
+    toggleBelt: toggleBelt,
+    surprise: surprise,
     reset: reset,
     openQuiz: openQuiz,
     closeQuiz: closeQuiz,

@@ -21,7 +21,7 @@
       <button id="enter-vr" type="button">Enter VR</button>
     </header>
 
-    <p id="help">Drag to look around. Click a planet to learn about it. In a headset, point and press the trigger. Esc closes a panel. Space pauses the orbits.</p>
+    <p id="help">Drag to look around. Click a planet, the Moon, the comet, or the asteroid belt. Surprise picks a random world. Esc closes a panel. Space pauses the orbits.</p>
     <p id="disclaimer">Planet sizes and distances are adjusted so you can see every planet. This simulation is not to scale. Pluto is a dwarf planet and is not shown.</p>
 
     <section id="info-card" aria-live="polite">
@@ -30,7 +30,7 @@
       <p class="kind" id="info-kind">Planet</p>
       <dl>
         <div>
-          <dt>Distance from the Sun</dt>
+          <dt id="info-distance-label">Distance from the Sun</dt>
           <dd id="info-distance"></dd>
         </div>
         <div>
@@ -63,6 +63,8 @@
         <span id="speed-label">1×</span>
       </label>
       <button id="labels-btn" type="button">Hide labels</button>
+      <button id="belt-btn" type="button">Hide belt</button>
+      <button id="surprise-btn" type="button">Surprise</button>
       <button id="reset-btn" type="button">Reset</button>
       <button id="quiz-btn" type="button">Quiz</button>
     </footer>

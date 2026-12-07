@@ -18,6 +18,9 @@
     pause.setAttribute("aria-pressed", String(ui.orbitsPaused));
     labels.textContent = ui.labelsVisible ? "Hide labels" : "Show labels";
     labels.setAttribute("aria-pressed", String(!ui.labelsVisible));
+    const belt = document.getElementById("belt-btn");
+    belt.textContent = ui.beltVisible ? "Hide belt" : "Show belt";
+    belt.setAttribute("aria-pressed", String(!ui.beltVisible));
     text("speed-label", OrbitVR.formatSpeed(ui.speed));
     if (document.activeElement !== speed) {
       speed.value = String(ui.speed);
@@ -30,6 +33,7 @@
       card.classList.add("is-open");
       text("info-name", ui.info.name);
       text("info-kind", ui.info.kindLabel);
+      text("info-distance-label", ui.info.distanceTitle);
       text("info-distance", ui.info.distance);
       text("info-temperature", ui.info.temperature);
       text("info-diameter", ui.info.diameter);
@@ -88,6 +92,8 @@
   function bindUi() {
     document.getElementById("pause-btn").addEventListener("click", OrbitVR.togglePause);
     document.getElementById("labels-btn").addEventListener("click", OrbitVR.toggleLabels);
+    document.getElementById("belt-btn").addEventListener("click", OrbitVR.toggleBelt);
+    document.getElementById("surprise-btn").addEventListener("click", OrbitVR.surprise);
     document.getElementById("reset-btn").addEventListener("click", OrbitVR.reset);
     document.getElementById("quiz-btn").addEventListener("click", OrbitVR.openQuiz);
     document.getElementById("close-info").addEventListener("click", OrbitVR.closeInfo);

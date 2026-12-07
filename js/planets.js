@@ -199,8 +199,98 @@ const SOLAR_BODIES = [
   }
 ];
 
+// These are not one of the eight planets. The scene attaches them itself:
+// the Moon circles Earth, the comet follows a stretched path, and the
+// belt is a ring of rocks between Mars and Jupiter.
+const EXTRA_BODIES = [
+  {
+    id: "moon",
+    name: "Moon",
+    kind: "moon",
+    kindLabel: "Moon",
+    distanceTitle: "Distance",
+    distanceLabel: "384,400 km from Earth",
+    temperature: "127°C in sunlight, −173°C at night",
+    diameter: "3,475 km",
+    gravity: "1.6 m/s²",
+    year: "27.3 Earth days around Earth",
+    facts: [
+      "The Moon is Earth’s only natural satellite.",
+      "The same side of the Moon always faces Earth."
+    ],
+    radius: 0.045,
+    distance: 0.5,
+    hitRadius: 0.1,
+    labelWidth: "0.7",
+    tilt: 7,
+    orbitSeconds: 10,
+    spinSeconds: 20,
+    texture: "moon"
+  },
+  {
+    id: "comet",
+    name: "Comet",
+    kind: "comet",
+    kindLabel: "Comet",
+    distanceTitle: "Distance",
+    distanceLabel: "Changes along a stretched orbit",
+    temperature: "Frozen, until it nears the Sun",
+    diameter: "A few kilometers, plus a long tail",
+    gravity: "Too weak to stand on",
+    year: "Years to centuries, depending on the comet",
+    facts: [
+      "A comet is ice and dust. Its tail always points away from the Sun.",
+      "Halley’s Comet comes back about every 76 years."
+    ],
+    radius: 0.055,
+    distance: 0,
+    hitRadius: 0.18,
+    labelWidth: "0.85",
+    tilt: 0,
+    orbitSeconds: 46,
+    spinSeconds: 12,
+    texture: "color",
+    color: "#f7fbff",
+    path: "ellipse",
+    ellipseA: 6.5,
+    ellipseB: 2.05,
+    tail: true
+  },
+  {
+    id: "asteroid-belt",
+    name: "Asteroid Belt",
+    kind: "belt",
+    kindLabel: "Asteroids",
+    distanceTitle: "Distance",
+    distanceLabel: "Between Mars and Jupiter",
+    temperature: "About −73°C",
+    diameter: "Most are smaller than a city",
+    gravity: "Very weak",
+    year: "3 to 6 Earth years",
+    facts: [
+      "The belt is leftover rock that never gathered into a planet.",
+      "Ceres, the largest object in the belt, is a dwarf planet."
+    ],
+    radius: 0.04,
+    distance: 3.05,
+    tilt: 0,
+    orbitSeconds: 70,
+    spinSeconds: 40,
+    texture: "color",
+    color: "#8d7b68",
+    path: "belt"
+  }
+];
+
 function getBody(id) {
-  return SOLAR_BODIES.find(function (body) {
-    return body.id === id;
-  });
+  const lists = [SOLAR_BODIES, EXTRA_BODIES];
+  for (let i = 0; i < lists.length; i += 1) {
+    const found = lists[i].find(function (body) {
+      return body.id === id;
+    });
+    if (found) {
+      return found;
+    }
+  }
+  return null;
 }

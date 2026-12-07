@@ -66,6 +66,7 @@ You can also use GitHub Desktop or the GitHub website to upload the files. The s
 
 - The eight planets are in order: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.
 - Saturn has rings. Uranus is tilted on its side.
+- The Moon orbits Earth. A comet with a tail crosses the system, and an asteroid belt sits between Mars and Jupiter. Surprise selects a random object. Hide belt turns the rocks off.
 - Planet photographs are in `assets/textures/`. They are [Solar System Scope](https://www.solarsystemscope.com/textures/) maps based on NASA imagery, shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Earth’s cloud picture was changed so the black background is transparent.
 - Facts live in `js/planets.js` if you want to edit them.
 - Display distances live in that same file (`distance` and `radius`). Those numbers are not real kilometers.
