@@ -11,6 +11,7 @@ const OrbitVR = (function () {
     orbitsPaused: false,
     labelsVisible: true,
     beltVisible: true,
+    flying: true,
     selectedId: null,
     bodies: [],
     ready: false
@@ -24,6 +25,8 @@ const OrbitVR = (function () {
   let vrControls;
   let onChange = function () {};
   let labelsPlaced = 0;
+  let rigEl = null;
+  let flyTime = 0;
   const worldUp = new THREE.Vector3();
   const worldPoint = new THREE.Vector3();
 
@@ -97,6 +100,7 @@ const OrbitVR = (function () {
         body.angle += dt * body.orbitRate * state.speed;
         moveBody(body);
       });
+      updateFlight(dt);
     }
   });
 
@@ -144,6 +148,7 @@ const OrbitVR = (function () {
       orbitsPaused: state.orbitsPaused,
       labelsVisible: state.labelsVisible,
       beltVisible: state.beltVisible,
+      flying: state.flying,
       info: selected ? toInfo(selected) : null,
       quiz: Quiz.view()
     };
@@ -175,8 +180,12 @@ const OrbitVR = (function () {
     animator.setAttribute("solar-animator", "");
     sceneEl.appendChild(animator);
 
+    rigEl = document.querySelector("#rig");
+    aimAlongThePlanets();
     sceneEl.addEventListener("enter-vr", function () {
       vrRoot.object3D.visible = true;
+      state.flying = false;
+      notify();
     });
     sceneEl.addEventListener("exit-vr", function () {
       vrRoot.object3D.visible = false;
@@ -219,9 +228,32 @@ const OrbitVR = (function () {
 
   function buildSky() {
     const sky = document.createElement("a-sky");
-    sky.setAttribute("radius", "80");
-    sky.setAttribute("src", Textures.starfield());
+    sky.setAttribute("radius", "120");
+    // Stay black if the star photo is slow or fails. A missing photo used to turn space white.
+    sky.setAttribute("material", "shader: flat; side: back; color: #000000");
+    sky.setAttribute("material", "src", Textures.starfield());
+    sky.addEventListener("materialtextureloaded", function () {
+      sky.setAttribute("material", "color", "#ffffff");
+    });
     sceneEl.appendChild(sky);
+    sceneEl.appendChild(createNebula());
+  }
+
+  function createNebula() {
+    const cloud = document.createElement("a-plane");
+    cloud.setAttribute("width", "16");
+    cloud.setAttribute("height", "9");
+    cloud.setAttribute("position", "16 -8 -14");
+    cloud.setAttribute("material", {
+      src: Textures.nebula(),
+      shader: "flat",
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: "additive",
+      side: "double"
+    });
+    return cloud;
   }
 
   function buildSystem() {
@@ -229,8 +261,8 @@ const OrbitVR = (function () {
     systemEl.setAttribute("id", "solar-system");
     // Tilt the model toward the viewer, like a museum exhibit.
     // The person stays at eye height and does not have to look straight down.
-    systemEl.setAttribute("position", "0 0.95 -0.15");
-    systemEl.setAttribute("rotation", "-50 0 0");
+    systemEl.setAttribute("position", "0 0.15 0");
+    systemEl.setAttribute("rotation", "-42 0 0");
     sceneEl.appendChild(systemEl);
 
     SOLAR_BODIES.forEach(function (data) {
@@ -242,7 +274,7 @@ const OrbitVR = (function () {
       state.bodies.push(body);
       if (data.id === "sun") {
         const lamp = document.createElement("a-entity");
-        lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 2.6; distance: 40; decay: 0.22");
+        lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 3.2; distance: 80; decay: 0.12");
         body.pivot.appendChild(lamp);
         body.pivot.appendChild(createCorona());
       }
@@ -260,15 +292,15 @@ const OrbitVR = (function () {
 
   function createOrbitPath(data) {
     const ring = document.createElement("a-ring");
-    const thickness = 0.012;
+    const thickness = 0.02;
     ring.setAttribute("radius-inner", data.distance - thickness);
     ring.setAttribute("radius-outer", data.distance + thickness);
     ring.setAttribute("rotation", "-90 0 0");
     ring.setAttribute("material", {
-      color: "#8eb7ff",
+      color: "#f4f7ff",
       shader: "flat",
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.72,
       side: "double"
     });
     return ring;
@@ -291,7 +323,7 @@ const OrbitVR = (function () {
       shader: "standard",
       roughness: data.kind === "star" ? 1 : 0.85,
       metalness: 0,
-      color: "#ffffff"
+      color: data.color || "#ffffff"
     };
     if (data.texture === "moon") {
       material.src = Textures.moon();
@@ -309,6 +341,11 @@ const OrbitVR = (function () {
       material.roughness = 0.55;
     }
     globe.setAttribute("material", material);
+    if (material.src) {
+      globe.addEventListener("materialtextureloaded", function () {
+        globe.setAttribute("material", "color", "#ffffff");
+      });
+    }
     tilt.appendChild(globe);
 
     let clouds = null;
@@ -411,8 +448,8 @@ const OrbitVR = (function () {
 
   function createCorona() {
     const glow = document.createElement("a-plane");
-    glow.setAttribute("width", "2.6");
-    glow.setAttribute("height", "2.6");
+    glow.setAttribute("width", "6.4");
+    glow.setAttribute("height", "6.4");
     glow.setAttribute("material", {
       src: Textures.corona(),
       shader: "flat",
@@ -453,8 +490,8 @@ const OrbitVR = (function () {
     state.bodies.push(moon);
 
     const path = document.createElement("a-ring");
-    path.setAttribute("radius-inner", "0.49");
-    path.setAttribute("radius-outer", "0.51");
+    path.setAttribute("radius-inner", "0.7");
+    path.setAttribute("radius-outer", "0.74");
     path.setAttribute("rotation", "-90 0 0");
     path.setAttribute("material", {
       color: "#d7e6ff",
@@ -482,7 +519,7 @@ const OrbitVR = (function () {
     for (let i = 0; i < 84; i += 1) {
       const rock = document.createElement("a-sphere");
       const angle = (i / 84) * Math.PI * 2;
-      const dist = 2.8 + rand() * 0.45;
+      const dist = 5.45 + rand() * 0.7;
       const y = (rand() - 0.5) * 0.12;
       rock.setAttribute("position", (Math.cos(angle) * dist) + " " + y + " " + (Math.sin(angle) * dist));
       const clickable = i % 12 === 0;
@@ -506,8 +543,8 @@ const OrbitVR = (function () {
     group.appendChild(label);
 
     const marker = document.createElement("a-ring");
-    marker.setAttribute("radius-inner", "2.78");
-    marker.setAttribute("radius-outer", "3.28");
+    marker.setAttribute("radius-inner", "5.35");
+    marker.setAttribute("radius-outer", "6.2");
     marker.setAttribute("rotation", "-90 0 0");
     marker.setAttribute("material", {
       color: "#8fe9ff",
@@ -691,6 +728,11 @@ const OrbitVR = (function () {
       moveBody(body);
     });
     state.beltVisible = true;
+    state.flying = true;
+    flyTime = 0;
+    if (rigEl) {
+      rigEl.object3D.position.set(-0.8, 2.1, 5.6);
+    }
     const belt = findRuntime("asteroid-belt");
     if (belt) {
       belt.pivot.setAttribute("visible", true);
@@ -703,6 +745,47 @@ const OrbitVR = (function () {
     const belt = findRuntime("asteroid-belt");
     if (belt) {
       belt.pivot.setAttribute("visible", state.beltVisible);
+    }
+    notify();
+  }
+
+  function aimAlongThePlanets() {
+    const camera = document.querySelector("#camera");
+    if (!camera) {
+      return;
+    }
+    const focus = new THREE.Vector3(4, 0.1, 0);
+    camera.object3D.lookAt(focus);
+    const turn = camera.object3D.rotation;
+    const rotation = {
+      x: THREE.MathUtils.radToDeg(turn.x),
+      y: THREE.MathUtils.radToDeg(turn.y),
+      z: 0
+    };
+    camera.setAttribute("rotation", rotation);
+    // look-controls keeps its own angle from startup, so rebuild it after aiming.
+    camera.removeAttribute("look-controls");
+    camera.setAttribute("look-controls", "pointerLockEnabled: false; magicWindowTrackingEnabled: false");
+  }
+
+  function updateFlight(dt) {
+    if (!state.flying || !rigEl || (sceneEl && sceneEl.is("vr-mode"))) {
+      return;
+    }
+    flyTime += dt;
+    const duration = 50;
+    const t = (flyTime % duration) / duration;
+    rigEl.object3D.position.set(
+      -0.8 + t * 13,
+      2.05,
+      5.2 + Math.sin(t * Math.PI) * 0.5
+    );
+  }
+
+  function toggleFly() {
+    state.flying = !state.flying;
+    if (!state.flying && rigEl) {
+      rigEl.object3D.position.set(-0.8, 2.1, 5.6);
     }
     notify();
   }
@@ -965,6 +1048,7 @@ const OrbitVR = (function () {
     stepSpeed: stepSpeed,
     toggleLabels: toggleLabels,
     toggleBelt: toggleBelt,
+    toggleFly: toggleFly,
     surprise: surprise,
     reset: reset,
     openQuiz: openQuiz,

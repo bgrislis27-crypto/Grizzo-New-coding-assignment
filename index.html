@@ -57,6 +57,7 @@
     </section>
 
     <footer id="toolbar">
+      <button id="fly-btn" type="button">Stop flying</button>
       <button id="pause-btn" type="button">Pause orbits</button>
       <label>Speed
         <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
@@ -91,24 +92,25 @@
     background="color: #000005"
     xr-mode-ui="enabled: true; enterAREnabled: false; enterVRButton: #enter-vr"
     cursor="rayOrigin: mouse; fuse: false"
-    raycaster="objects: .clickable; far: 40">
-    <a-entity id="rig" position="0 0 9.0">
+    raycaster="objects: .clickable; far: 80">
+    <a-entity id="rig" position="-0.8 2.1 5.6">
       <a-camera
         id="camera"
-        position="0 1.6 0"
-        fov="68"
+        position="0 0.4 0"
+        rotation="-12 24 0"
+        fov="62"
         look-controls="pointerLockEnabled: false; magicWindowTrackingEnabled: false"
         wasd-controls="enabled: false">
       </a-camera>
       <a-entity
         id="left-hand"
         laser-controls="hand: left"
-        raycaster="objects: .clickable; far: 24; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
+        raycaster="objects: .clickable; far: 40; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
       </a-entity>
       <a-entity
         id="right-hand"
         laser-controls="hand: right"
-        raycaster="objects: .clickable; far: 24; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
+        raycaster="objects: .clickable; far: 40; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
       </a-entity>
     </a-entity>
   </a-scene>

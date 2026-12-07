@@ -37,6 +37,23 @@ const Textures = {
   },
 
   // Soft glow used behind the Sun. The center stays clear so the photo shows through.
+  nebula: function () {
+    return painted(function (ctx, size) {
+      ctx.clearRect(0, 0, size, size);
+      const blue = ctx.createRadialGradient(size * 0.45, size * 0.55, 10, size * 0.45, size * 0.55, size * 0.42);
+      blue.addColorStop(0, "rgba(120, 190, 255, 0.55)");
+      blue.addColorStop(0.45, "rgba(40, 80, 180, 0.22)");
+      blue.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = blue;
+      ctx.fillRect(0, 0, size, size);
+      const gold = ctx.createRadialGradient(size * 0.7, size * 0.62, 8, size * 0.7, size * 0.62, size * 0.28);
+      gold.addColorStop(0, "rgba(255, 170, 70, 0.35)");
+      gold.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = gold;
+      ctx.fillRect(0, 0, size, size);
+    }, true);
+  },
+
   corona: function () {
     return painted(function (ctx, size) {
       const glow = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);

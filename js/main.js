@@ -18,6 +18,8 @@
     pause.setAttribute("aria-pressed", String(ui.orbitsPaused));
     labels.textContent = ui.labelsVisible ? "Hide labels" : "Show labels";
     labels.setAttribute("aria-pressed", String(!ui.labelsVisible));
+    const fly = document.getElementById("fly-btn");
+    fly.textContent = ui.flying ? "Stop flying" : "Fly through";
     const belt = document.getElementById("belt-btn");
     belt.textContent = ui.beltVisible ? "Hide belt" : "Show belt";
     belt.setAttribute("aria-pressed", String(!ui.beltVisible));
@@ -90,6 +92,7 @@
   }
 
   function bindUi() {
+    document.getElementById("fly-btn").addEventListener("click", OrbitVR.toggleFly);
     document.getElementById("pause-btn").addEventListener("click", OrbitVR.togglePause);
     document.getElementById("labels-btn").addEventListener("click", OrbitVR.toggleLabels);
     document.getElementById("belt-btn").addEventListener("click", OrbitVR.toggleBelt);

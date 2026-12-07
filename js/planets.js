@@ -21,7 +21,7 @@ const SOLAR_BODIES = [
       "The Sun holds about 99.8% of all the mass in the solar system.",
       "Its light comes from hydrogen atoms fusing into helium in the core."
     ],
-    radius: 0.5,
+    radius: 1.05,
     distance: 0,
     tilt: 7,
     orbitSeconds: 0,
@@ -42,8 +42,8 @@ const SOLAR_BODIES = [
       "Mercury is the smallest planet in the solar system.",
       "One sunrise-to-sunrise day there lasts 176 Earth days, longer than its year."
     ],
-    radius: 0.09,
-    distance: 1.15,
+    radius: 0.16,
+    distance: 2.15,
     tilt: 0,
     orbitSeconds: 16,
     spinSeconds: 18,
@@ -63,8 +63,8 @@ const SOLAR_BODIES = [
       "Venus is the hottest planet because its thick clouds trap heat.",
       "It spins in the opposite direction from most of the other planets."
     ],
-    radius: 0.13,
-    distance: 1.58,
+    radius: 0.24,
+    distance: 3.15,
     tilt: 3,
     orbitSeconds: 24,
     spinSeconds: 26,
@@ -84,8 +84,8 @@ const SOLAR_BODIES = [
       "Earth is the only planet known to have liquid water and life.",
       "About 71% of its surface is covered by oceans."
     ],
-    radius: 0.135,
-    distance: 2.05,
+    radius: 0.26,
+    distance: 4.15,
     tilt: 23,
     orbitSeconds: 32,
     spinSeconds: 14,
@@ -105,8 +105,8 @@ const SOLAR_BODIES = [
       "Iron oxide dust makes Mars look red.",
       "Olympus Mons, its largest volcano, is the tallest in the solar system."
     ],
-    radius: 0.1,
-    distance: 2.55,
+    radius: 0.18,
+    distance: 5.15,
     tilt: 25,
     orbitSeconds: 42,
     spinSeconds: 15,
@@ -126,8 +126,8 @@ const SOLAR_BODIES = [
       "The Great Red Spot is a storm bigger than Earth.",
       "Jupiter is the largest planet and has more than 90 moons."
     ],
-    radius: 0.32,
-    distance: 3.35,
+    radius: 0.58,
+    distance: 6.7,
     tilt: 3,
     orbitSeconds: 56,
     spinSeconds: 10,
@@ -147,8 +147,8 @@ const SOLAR_BODIES = [
       "Saturn’s rings are made mostly of chunks of ice and rock.",
       "It is the least dense planet. It would float if there were a big enough ocean."
     ],
-    radius: 0.27,
-    distance: 4.25,
+    radius: 0.48,
+    distance: 8.45,
     tilt: 27,
     orbitSeconds: 70,
     spinSeconds: 11,
@@ -169,8 +169,8 @@ const SOLAR_BODIES = [
       "Uranus rotates on its side, likely after a huge collision long ago.",
       "Methane gas in its atmosphere gives it a blue-green color."
     ],
-    radius: 0.18,
-    distance: 5.05,
+    radius: 0.34,
+    distance: 10.05,
     tilt: 90,
     orbitSeconds: 84,
     spinSeconds: 16,
@@ -190,8 +190,8 @@ const SOLAR_BODIES = [
       "Neptune has the fastest winds in the solar system.",
       "Astronomers predicted Neptune with mathematics before anyone saw it."
     ],
-    radius: 0.175,
-    distance: 5.8,
+    radius: 0.33,
+    distance: 11.55,
     tilt: 28,
     orbitSeconds: 98,
     spinSeconds: 16,
@@ -218,8 +218,8 @@ const EXTRA_BODIES = [
       "The Moon is Earth’s only natural satellite.",
       "The same side of the Moon always faces Earth."
     ],
-    radius: 0.045,
-    distance: 0.5,
+    radius: 0.07,
+    distance: 0.72,
     hitRadius: 0.1,
     labelWidth: "0.7",
     tilt: 7,
@@ -252,8 +252,8 @@ const EXTRA_BODIES = [
     texture: "color",
     color: "#f7fbff",
     path: "ellipse",
-    ellipseA: 6.5,
-    ellipseB: 2.05,
+    ellipseA: 12.2,
+    ellipseB: 3.4,
     tail: true
   },
   {
