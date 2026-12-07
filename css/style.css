@@ -68,25 +68,87 @@ h1 {
   text-shadow: 0 0 18px rgba(80, 160, 255, 0.35);
 }
 
-#help {
+.glass {
+  background: rgba(5, 12, 24, 0.55);
+  border: 1px solid rgba(130, 196, 255, 0.38);
+  box-shadow: 0 0 28px rgba(40, 130, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+}
+
+#sidebar {
   position: absolute;
-  top: 92px;
+  top: 96px;
   left: 16px;
-  max-width: 420px;
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid rgba(130, 186, 255, 0.28);
-  border-radius: 12px;
-  background: rgba(5, 14, 28, 0.72);
+  width: 220px;
+  padding: 12px;
+  pointer-events: auto;
+  border-radius: 18px;
+}
+
+#sidebar.is-collapsed #planet-list,
+#sidebar.is-collapsed #help {
+  display: none;
+}
+
+#sidebar-toggle,
+#overview-btn {
+  width: 100%;
+  border-radius: 999px;
+  border: 1px solid #3d7ea8;
+  background: linear-gradient(180deg, #1a4666, #10283c);
+  color: #e9f7ff;
+}
+
+.side-head {
+  margin-bottom: 8px;
+}
+
+#help {
+  margin: 0 0 10px;
+  color: #b7cbe4;
+  font-size: 12px;
   line-height: 1.4;
-  font-size: 14px;
+}
+
+#planet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+#planet-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border-radius: 12px;
+  padding: 6px 8px;
+  background: rgba(8, 20, 36, 0.55);
+}
+
+#planet-list button.is-selected {
+  border-color: #9ad7ff;
+  box-shadow: 0 0 12px rgba(80, 170, 255, 0.45);
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
 #disclaimer {
   position: absolute;
   left: 16px;
-  top: 196px;
-  width: min(420px, calc(100vw - 32px));
+  top: auto;
+  bottom: 96px;
+  width: min(280px, calc(100vw - 32px));
   margin: 0;
   color: #b7cbe4;
   font-size: 13px;
@@ -96,16 +158,29 @@ h1 {
 }
 
 #enter-vr {
-  border: 1px solid #8ecfff;
-  background: #12344c;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #9ad7ff;
+  background: linear-gradient(180deg, rgba(40, 110, 170, 0.95), rgba(10, 30, 58, 0.92));
   color: #f4fbff;
   border-radius: 999px;
   padding: 12px 18px;
   font: inherit;
-  font-weight: 650;
-  letter-spacing: 0.04em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 0 22px rgba(80, 170, 255, 0.35);
+  box-shadow: 0 0 24px rgba(80, 170, 255, 0.45);
+}
+
+#enter-vr svg,
+#toolbar button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 
 #enter-vr:hover,
@@ -117,16 +192,22 @@ h1 {
 #info-card {
   display: none;
   position: absolute;
-  top: 92px;
+  top: 96px;
   right: 16px;
   width: min(340px, calc(100vw - 32px));
   max-height: calc(100vh - 180px);
   overflow: auto;
   padding: 16px 16px 12px;
-  border-radius: 16px;
-  border: 1px solid rgba(140, 198, 255, 0.45);
-  background: rgba(6, 16, 32, 0.88);
-  box-shadow: 0 0 28px rgba(40, 120, 255, 0.22);
+  border-radius: 18px;
+}
+
+#info-card.is-open {
+  display: block;
+}
+
+#overview-btn {
+  margin-top: 12px;
+  width: 100%;
 }
 
 #info-card.is-open {
@@ -195,7 +276,7 @@ dd {
   padding: 10px;
   border-radius: 16px;
   border: 1px solid rgba(130, 186, 255, 0.28);
-  background: rgba(5, 14, 28, 0.82);
+  background: rgba(5, 12, 24, 0.55);
 }
 
 button,
@@ -229,6 +310,22 @@ button:hover,
 button:focus-visible {
   background: #1b5278;
   outline: none;
+}
+
+#toolbar button,
+#planet-list button,
+#sidebar-toggle,
+#overview-btn,
+#close-info,
+#enter-vr {
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+#toolbar button:hover,
+#planet-list button:hover,
+#enter-vr:hover,
+#overview-btn:hover {
+  transform: translateY(-1px);
 }
 
 #toolbar label {

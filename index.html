@@ -18,13 +18,23 @@
         <p class="brand">ORBITVR</p>
         <h1>Solar System Explorer</h1>
       </div>
-      <button id="enter-vr" type="button">Enter VR</button>
+      <button id="enter-vr" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v7a2 2 0 0 1-2 2h-3l-2-3h-2l-2 3H5a2 2 0 0 1-2-2V9z"/><path d="M7 9V7a5 5 0 0 1 10 0v2"/></svg>
+        <span>Enter VR</span>
+      </button>
     </header>
 
-    <p id="help">Drag to look around. Click a planet, the Moon, the comet, or the asteroid belt. Surprise picks a random world. Esc closes a panel. Space pauses the orbits.</p>
+    <aside id="sidebar" class="glass">
+      <div class="side-head">
+        <button id="sidebar-toggle" type="button" aria-expanded="true">Worlds</button>
+      </div>
+      <p id="help">Drag to look around. Choose a planet for a closer look. In VR the camera stays still.</p>
+      <ul id="planet-list"></ul>
+    </aside>
+
     <p id="disclaimer">Planet sizes and distances are adjusted so you can see every planet. This simulation is not to scale. Pluto is a dwarf planet and is not shown.</p>
 
-    <section id="info-card" aria-live="polite">
+    <section id="info-card" class="glass" aria-live="polite">
       <button id="close-info" type="button">Close</button>
       <h2 id="info-name">Planet</h2>
       <p class="kind" id="info-kind">Planet</p>
@@ -54,17 +64,21 @@
         <li id="info-fact-0"></li>
         <li id="info-fact-1"></li>
       </ul>
+      <button id="overview-btn" type="button">Back to overview</button>
     </section>
 
-    <footer id="toolbar">
-      <button id="fly-btn" type="button">Stop flying</button>
-      <button id="pause-btn" type="button">Pause orbits</button>
+    <footer id="toolbar" class="glass">
+      <button id="overview-btn-bar" type="button">Overview</button>
+      <button id="tour-btn" type="button">Tour</button>
+      <button id="fly-btn" type="button">Fly through</button>
+      <button id="pause-btn" type="button">Pause</button>
       <label>Speed
         <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
         <span id="speed-label">1×</span>
       </label>
-      <button id="labels-btn" type="button">Hide labels</button>
-      <button id="belt-btn" type="button">Hide belt</button>
+      <button id="sound-btn" type="button">Sound</button>
+      <button id="labels-btn" type="button">Labels</button>
+      <button id="belt-btn" type="button">Belt</button>
       <button id="surprise-btn" type="button">Surprise</button>
       <button id="reset-btn" type="button">Reset</button>
       <button id="quiz-btn" type="button">Quiz</button>
@@ -93,7 +107,7 @@
     xr-mode-ui="enabled: true; enterAREnabled: false; enterVRButton: #enter-vr"
     cursor="rayOrigin: mouse; fuse: false"
     raycaster="objects: .clickable; far: 80">
-    <a-entity id="rig" position="-0.8 2.1 5.6">
+    <a-entity id="rig" position="0 6.8 16">
       <a-camera
         id="camera"
         position="0 0.4 0"
@@ -105,12 +119,12 @@
       <a-entity
         id="left-hand"
         laser-controls="hand: left"
-        raycaster="objects: .clickable; far: 40; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
+        raycaster="objects: .clickable; far: 80; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
       </a-entity>
       <a-entity
         id="right-hand"
         laser-controls="hand: right"
-        raycaster="objects: .clickable; far: 40; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
+        raycaster="objects: .clickable; far: 80; showLine: true; lineColor: #7ec8ff; lineOpacity: 0.9">
       </a-entity>
     </a-entity>
   </a-scene>

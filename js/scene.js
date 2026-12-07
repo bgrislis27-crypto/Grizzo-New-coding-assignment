@@ -11,7 +11,10 @@ const OrbitVR = (function () {
     orbitsPaused: false,
     labelsVisible: true,
     beltVisible: true,
-    flying: true,
+    flying: false,
+    focusId: null,
+    tour: false,
+    soundOn: false,
     selectedId: null,
     bodies: [],
     ready: false
@@ -100,7 +103,9 @@ const OrbitVR = (function () {
         body.angle += dt * body.orbitRate * state.speed;
         moveBody(body);
       });
-      updateFlight(dt);
+      updateCamera(dt, time);
+      pulseSun(time);
+      spinFlares(time);
     }
   });
 
@@ -149,6 +154,9 @@ const OrbitVR = (function () {
       labelsVisible: state.labelsVisible,
       beltVisible: state.beltVisible,
       flying: state.flying,
+      focusId: state.focusId,
+      tour: state.tour,
+      soundOn: state.soundOn,
       info: selected ? toInfo(selected) : null,
       quiz: Quiz.view()
     };
@@ -214,8 +222,8 @@ const OrbitVR = (function () {
   function buildLights() {
     // A dim blue fill keeps the night side from turning pure black.
     // Most of the light still comes from the Sun, so each planet has a day side.
-    addLight("ambient", { color: "#8ea0c4", intensity: 0.38 });
-    const fill = addLight("directional", { color: "#c5d7ff", intensity: 0.28 });
+    addLight("ambient", { color: "#6d7ea8", intensity: 0.22 });
+    const fill = addLight("directional", { color: "#9eb6e8", intensity: 0.16 });
     fill.setAttribute("position", "2 3 8");
   }
 
@@ -277,6 +285,7 @@ const OrbitVR = (function () {
         lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 3.2; distance: 80; decay: 0.12");
         body.pivot.appendChild(lamp);
         body.pivot.appendChild(createCorona());
+        body.pivot.appendChild(createFlares());
       }
       if (data.id === "earth") {
         earthPivot = body.pivot;
@@ -292,7 +301,7 @@ const OrbitVR = (function () {
 
   function createOrbitPath(data) {
     const ring = document.createElement("a-ring");
-    const thickness = 0.02;
+    const thickness = 0.008;
     ring.setAttribute("radius-inner", data.distance - thickness);
     ring.setAttribute("radius-outer", data.distance + thickness);
     ring.setAttribute("rotation", "-90 0 0");
@@ -300,7 +309,7 @@ const OrbitVR = (function () {
       color: "#f4f7ff",
       shader: "flat",
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.28,
       side: "double"
     });
     return ring;
@@ -362,7 +371,7 @@ const OrbitVR = (function () {
         side: "double"
       });
       tilt.appendChild(clouds);
-      tilt.appendChild(createAtmosphere(data.radius, "#9ecbff", 1.08, 0.22));
+      tilt.appendChild(createAtmosphere(data.radius, "#7eb6ff", 1.12, 0.34));
     }
     if (data.id === "venus") {
       tilt.appendChild(createAtmosphere(data.radius, "#f0d7a0", 1.06, 0.16));
@@ -388,8 +397,8 @@ const OrbitVR = (function () {
     pivot.appendChild(label);
 
     const marker = document.createElement("a-ring");
-    marker.setAttribute("radius-inner", data.radius * 1.55);
-    marker.setAttribute("radius-outer", data.radius * 1.78);
+    marker.setAttribute("radius-inner", data.radius * 1.22);
+    marker.setAttribute("radius-outer", data.radius * 1.3);
     marker.setAttribute("material", {
       color: "#8fe9ff",
       shader: "flat",
@@ -461,6 +470,28 @@ const OrbitVR = (function () {
     });
     glow.setAttribute("face-camera", "");
     return glow;
+  }
+
+  function createFlares() {
+    const group = document.createElement("a-entity");
+    group.setAttribute("id", "solar-flares");
+    for (let i = 0; i < 4; i += 1) {
+      const flare = document.createElement("a-plane");
+      flare.setAttribute("width", i % 2 ? "5.2" : "3.6");
+      flare.setAttribute("height", "0.07");
+      flare.setAttribute("rotation", (i * 22) + " " + (i * 35) + " " + (i * 48));
+      flare.setAttribute("material", {
+        color: "#ffc56a",
+        shader: "flat",
+        transparent: true,
+        opacity: 0.22,
+        blending: "additive",
+        depthWrite: false,
+        side: "double"
+      });
+      group.appendChild(flare);
+    }
+    return group;
   }
 
   function createTail() {
@@ -663,9 +694,17 @@ const OrbitVR = (function () {
       }
     }
     state.selectedId = id;
+    state.focusId = id;
+    state.flying = false;
+    if (!tourAdvancing) {
+      state.tour = false;
+    }
     // Only the selected planet stops circling. Its spin keeps going.
     next.held = next.orbits;
     next.marker.setAttribute("visible", "true");
+    if (!sceneEl.is("vr-mode")) {
+      Sound.blip();
+    }
     notify();
   }
 
@@ -678,6 +717,8 @@ const OrbitVR = (function () {
       }
     }
     state.selectedId = null;
+    state.focusId = null;
+    state.tour = false;
     notify();
   }
 
@@ -728,7 +769,9 @@ const OrbitVR = (function () {
       moveBody(body);
     });
     state.beltVisible = true;
-    state.flying = true;
+    state.flying = false;
+    state.focusId = null;
+    state.tour = false;
     flyTime = 0;
     if (rigEl) {
       rigEl.object3D.position.set(-0.8, 2.1, 5.6);
@@ -749,23 +792,120 @@ const OrbitVR = (function () {
     notify();
   }
 
+  const overviewPos = new THREE.Vector3(0, 6.8, 16);
+  const desiredPos = new THREE.Vector3();
+  const planetPos = new THREE.Vector3();
+  const lookTarget = new THREE.Vector3();
+  let tourClock = 0;
+  let tourIndex = 0;
+  let tourAdvancing = false;
+  let freeLook = false;
+  const TOUR_IDS = ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"];
+
   function aimAlongThePlanets() {
+    lookAtWorld(new THREE.Vector3(0, 0.3, 0));
+  }
+
+  function lookAtWorld(point) {
     const camera = document.querySelector("#camera");
     if (!camera) {
       return;
     }
-    const focus = new THREE.Vector3(4, 0.1, 0);
-    camera.object3D.lookAt(focus);
-    const turn = camera.object3D.rotation;
-    const rotation = {
-      x: THREE.MathUtils.radToDeg(turn.x),
-      y: THREE.MathUtils.radToDeg(turn.y),
-      z: 0
-    };
-    camera.setAttribute("rotation", rotation);
-    // look-controls keeps its own angle from startup, so rebuild it after aiming.
-    camera.removeAttribute("look-controls");
-    camera.setAttribute("look-controls", "pointerLockEnabled: false; magicWindowTrackingEnabled: false");
+    if (camera.components["look-controls"]) {
+      camera.removeAttribute("look-controls");
+      freeLook = false;
+    }
+    camera.object3D.lookAt(point);
+    // The camera looks down -Z, while lookAt aims +Z at the target.
+    camera.object3D.rotateY(Math.PI);
+  }
+
+  function setFreeLook(on) {
+    if (freeLook === on) {
+      return;
+    }
+    const camera = document.querySelector("#camera");
+    if (!camera) {
+      return;
+    }
+    freeLook = on;
+    if (on) {
+      const turn = camera.object3D.rotation;
+      camera.setAttribute("rotation", {
+        x: THREE.MathUtils.radToDeg(turn.x),
+        y: THREE.MathUtils.radToDeg(turn.y),
+        z: 0
+      });
+      camera.setAttribute("look-controls", "pointerLockEnabled: false; magicWindowTrackingEnabled: false");
+    } else if (camera.components["look-controls"]) {
+      camera.removeAttribute("look-controls");
+    }
+  }
+
+  function updateCamera(dt) {
+    if (state.tour) {
+      advanceTour(dt);
+    }
+    if (!rigEl || sceneEl.is("vr-mode")) {
+      return;
+    }
+    if (state.flying) {
+      updateFlight(dt);
+      lookAtWorld(new THREE.Vector3(rigEl.object3D.position.x + 6, 0.2, 0));
+      return;
+    }
+    if (state.focusId) {
+      const body = findRuntime(state.focusId);
+      if (body) {
+        body.pivot.object3D.getWorldPosition(planetPos);
+        const pullback = Math.max(body.data.radius * 6, 1.6);
+        desiredPos.set(planetPos.x, planetPos.y + body.data.radius * 0.7, planetPos.z + pullback);
+        lookTarget.copy(planetPos);
+        setFreeLook(false);
+      }
+    } else {
+      desiredPos.copy(overviewPos);
+      lookTarget.set(0, 0.3, 0);
+    }
+    rigEl.object3D.position.lerp(desiredPos, Math.min(1, dt * 1.5));
+    const settled = rigEl.object3D.position.distanceTo(desiredPos) < 0.08;
+    if (!state.focusId && settled) {
+      setFreeLook(true);
+    } else {
+      lookAtWorld(lookTarget);
+    }
+  }
+
+  function advanceTour(dt) {
+    tourClock += dt;
+    if (tourClock < 8 && state.selectedId) {
+      return;
+    }
+    tourClock = 0;
+    tourAdvancing = true;
+    select(TOUR_IDS[tourIndex]);
+    tourAdvancing = false;
+    tourIndex = (tourIndex + 1) % TOUR_IDS.length;
+  }
+
+  function pulseSun(time) {
+    const sun = findRuntime("sun");
+    if (!sun) {
+      return;
+    }
+    const mesh = sun.globe.getObject3D("mesh");
+    if (mesh && mesh.material) {
+      mesh.material.emissiveIntensity = 0.72 + Math.sin(time / 650) * 0.12;
+    }
+  }
+
+  function spinFlares(time) {
+    const group = document.getElementById("solar-flares");
+    if (!group) {
+      return;
+    }
+    group.object3D.rotation.y = time / 3500;
+    group.object3D.rotation.z = Math.sin(time / 1600) * 0.25;
   }
 
   function updateFlight(dt) {
@@ -782,10 +922,109 @@ const OrbitVR = (function () {
     );
   }
 
+  const Sound = (function () {
+    let ctx = null;
+    let nodes = [];
+    let on = false;
+
+    function audio() {
+      if (!ctx) {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+      return ctx;
+    }
+
+    function toggle() {
+      on = !on;
+      if (!on) {
+        nodes.forEach(function (node) {
+          if (node.stop) {
+            node.stop();
+          }
+          if (node.disconnect) {
+            node.disconnect();
+          }
+        });
+        nodes = [];
+        return false;
+      }
+      const context = audio();
+      const master = context.createGain();
+      master.gain.value = 0.03;
+      master.connect(context.destination);
+      [55, 82.5, 110, 164.8].forEach(function (freq) {
+        const osc = context.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const gain = context.createGain();
+        gain.gain.value = 0.22;
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start();
+        nodes.push(osc);
+      });
+      nodes.push(master);
+      return true;
+    }
+
+    function blip() {
+      if (!on) {
+        return;
+      }
+      const context = audio();
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 540;
+      gain.gain.setValueAtTime(0.045, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(context.destination);
+      osc.start();
+      osc.stop(context.currentTime + 0.24);
+    }
+
+    return { toggle: toggle, blip: blip };
+  })();
+
+  function toggleSound() {
+    state.soundOn = Sound.toggle();
+    notify();
+  }
+
+  function toggleTour() {
+    state.tour = !state.tour;
+    state.flying = false;
+    if (state.tour) {
+      tourClock = 99;
+      tourIndex = 0;
+    }
+    notify();
+  }
+
+  function showOverview() {
+    state.tour = false;
+    state.flying = false;
+    closeInfo();
+  }
+
   function toggleFly() {
     state.flying = !state.flying;
-    if (!state.flying && rigEl) {
-      rigEl.object3D.position.set(-0.8, 2.1, 5.6);
+    if (state.flying) {
+      flyTime = 0;
+      state.focusId = null;
+      state.tour = false;
+      if (state.selectedId) {
+        const current = findRuntime(state.selectedId);
+        if (current) {
+          current.held = false;
+          current.marker.setAttribute("visible", "false");
+        }
+        state.selectedId = null;
+      }
     }
     notify();
   }
@@ -1049,6 +1288,9 @@ const OrbitVR = (function () {
     toggleLabels: toggleLabels,
     toggleBelt: toggleBelt,
     toggleFly: toggleFly,
+    toggleTour: toggleTour,
+    toggleSound: toggleSound,
+    showOverview: showOverview,
     surprise: surprise,
     reset: reset,
     openQuiz: openQuiz,

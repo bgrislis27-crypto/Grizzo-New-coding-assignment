@@ -20,6 +20,13 @@
     labels.setAttribute("aria-pressed", String(!ui.labelsVisible));
     const fly = document.getElementById("fly-btn");
     fly.textContent = ui.flying ? "Stop flying" : "Fly through";
+    fly.classList.toggle("is-on", ui.flying);
+    const tour = document.getElementById("tour-btn");
+    tour.textContent = ui.tour ? "Stop tour" : "Tour";
+    tour.classList.toggle("is-on", ui.tour);
+    const sound = document.getElementById("sound-btn");
+    sound.textContent = ui.soundOn ? "Sound on" : "Sound";
+    sound.classList.toggle("is-on", ui.soundOn);
     const belt = document.getElementById("belt-btn");
     belt.textContent = ui.beltVisible ? "Hide belt" : "Show belt";
     belt.setAttribute("aria-pressed", String(!ui.beltVisible));
@@ -44,6 +51,10 @@
       text("info-fact-0", ui.info.facts[0]);
       text("info-fact-1", ui.info.facts[1]);
     }
+
+    document.querySelectorAll("#planet-list button").forEach(function (button) {
+      button.classList.toggle("is-selected", ui.info && button.dataset.id === ui.info.id);
+    });
 
     renderQuiz(ui.quiz);
   }
@@ -93,6 +104,30 @@
 
   function bindUi() {
     document.getElementById("fly-btn").addEventListener("click", OrbitVR.toggleFly);
+    document.getElementById("tour-btn").addEventListener("click", OrbitVR.toggleTour);
+    document.getElementById("sound-btn").addEventListener("click", OrbitVR.toggleSound);
+    document.getElementById("overview-btn").addEventListener("click", OrbitVR.showOverview);
+    document.getElementById("overview-btn-bar").addEventListener("click", OrbitVR.showOverview);
+    document.getElementById("sidebar-toggle").addEventListener("click", function () {
+      const sidebar = document.getElementById("sidebar");
+      const open = sidebar.classList.toggle("is-collapsed");
+      this.setAttribute("aria-expanded", String(!open));
+    });
+    const list = document.getElementById("planet-list");
+    SOLAR_BODIES.filter(function (body) {
+      return body.kind === "planet";
+    }).forEach(function (body) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = body.id;
+      button.innerHTML = "<span class=\"swatch\" style=\"background-image:url(assets/textures/" + body.id + ".jpg)\"></span><span>" + body.name + "</span>";
+      button.addEventListener("click", function () {
+        OrbitVR.select(body.id);
+      });
+      item.appendChild(button);
+      list.appendChild(item);
+    });
     document.getElementById("pause-btn").addEventListener("click", OrbitVR.togglePause);
     document.getElementById("labels-btn").addEventListener("click", OrbitVR.toggleLabels);
     document.getElementById("belt-btn").addEventListener("click", OrbitVR.toggleBelt);
