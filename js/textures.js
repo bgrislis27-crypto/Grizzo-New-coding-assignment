@@ -57,10 +57,10 @@ const Textures = {
   corona: function () {
     return painted(function (ctx, size) {
       const glow = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
-      glow.addColorStop(0, "rgba(255, 244, 210, 0.15)");
-      glow.addColorStop(0.35, "rgba(255, 176, 70, 0.45)");
-      glow.addColorStop(0.7, "rgba(255, 120, 40, 0.12)");
-      glow.addColorStop(1, "rgba(255, 80, 20, 0)");
+      glow.addColorStop(0, "rgba(255, 236, 190, 0.05)");
+      glow.addColorStop(0.18, "rgba(255, 186, 70, 0.55)");
+      glow.addColorStop(0.42, "rgba(255, 90, 20, 0.22)");
+      glow.addColorStop(1, "rgba(255, 40, 0, 0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, size, size);
     }, true);

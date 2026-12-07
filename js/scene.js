@@ -220,11 +220,9 @@ const OrbitVR = (function () {
   }
 
   function buildLights() {
-    // A dim blue fill keeps the night side from turning pure black.
-    // Most of the light still comes from the Sun, so each planet has a day side.
-    addLight("ambient", { color: "#6d7ea8", intensity: 0.22 });
-    const fill = addLight("directional", { color: "#9eb6e8", intensity: 0.16 });
-    fill.setAttribute("position", "2 3 8");
+    // Only a trace of ambient light. The Sun is the real light, so each world
+    // has a bright day side and a dark night side.
+    addLight("ambient", { color: "#3d4a66", intensity: 0.08 });
   }
 
   function addLight(type, props) {
@@ -282,7 +280,7 @@ const OrbitVR = (function () {
       state.bodies.push(body);
       if (data.id === "sun") {
         const lamp = document.createElement("a-entity");
-        lamp.setAttribute("light", "type: point; color: #fff1d0; intensity: 3.2; distance: 80; decay: 0.12");
+        lamp.setAttribute("light", "type: point; color: #fff6df; intensity: 4.4; distance: 90; decay: 0.055");
         body.pivot.appendChild(lamp);
         body.pivot.appendChild(createCorona());
         body.pivot.appendChild(createFlares());
@@ -306,13 +304,29 @@ const OrbitVR = (function () {
     ring.setAttribute("radius-outer", data.distance + thickness);
     ring.setAttribute("rotation", "-90 0 0");
     ring.setAttribute("material", {
-      color: "#f4f7ff",
+      color: "#7f93b0",
       shader: "flat",
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.16,
       side: "double"
     });
     return ring;
+  }
+
+  function surfaceRoughness(data) {
+    if (data.kind === "star") {
+      return 1;
+    }
+    if (data.id === "earth") {
+      return 0.5;
+    }
+    if (data.id === "venus") {
+      return 0.38;
+    }
+    if (data.id === "jupiter" || data.id === "saturn" || data.id === "uranus" || data.id === "neptune") {
+      return 0.58;
+    }
+    return 0.94;
   }
 
   function createBody(data) {
@@ -330,7 +344,7 @@ const OrbitVR = (function () {
     globe.setAttribute("segments-height", "48");
     const material = {
       shader: "standard",
-      roughness: data.kind === "star" ? 1 : 0.85,
+      roughness: surfaceRoughness(data),
       metalness: 0,
       color: data.color || "#ffffff"
     };
@@ -344,10 +358,10 @@ const OrbitVR = (function () {
       material.src = Textures.forBody(data.id);
     }
     if (data.kind === "star") {
-      // Keep the Sun's photograph visible, and add a warm glow on top.
-      material.emissive = "#ffb15a";
-      material.emissiveIntensity = 0.75;
-      material.roughness = 0.55;
+      // Warm self-light keeps the Sun's photograph visible. A white glow washed it out.
+      material.emissive = "#ff9228";
+      material.emissiveIntensity = 0.9;
+      material.roughness = 0.7;
     }
     globe.setAttribute("material", material);
     if (material.src) {
@@ -365,8 +379,10 @@ const OrbitVR = (function () {
       clouds.setAttribute("segments-height", "32");
       clouds.setAttribute("material", {
         src: Textures.clouds(),
+        shader: "standard",
+        roughness: 0.7,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.62,
         depthWrite: false,
         side: "double"
       });
@@ -400,10 +416,10 @@ const OrbitVR = (function () {
     marker.setAttribute("radius-inner", data.radius * 1.22);
     marker.setAttribute("radius-outer", data.radius * 1.3);
     marker.setAttribute("material", {
-      color: "#8fe9ff",
+      color: "#d5e8ff",
       shader: "flat",
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.4,
       side: "double"
     });
     marker.setAttribute("face-camera", "");
@@ -457,8 +473,8 @@ const OrbitVR = (function () {
 
   function createCorona() {
     const glow = document.createElement("a-plane");
-    glow.setAttribute("width", "6.4");
-    glow.setAttribute("height", "6.4");
+    glow.setAttribute("width", "8.2");
+    glow.setAttribute("height", "8.2");
     glow.setAttribute("material", {
       src: Textures.corona(),
       shader: "flat",
