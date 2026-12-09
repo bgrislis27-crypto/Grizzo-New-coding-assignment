@@ -358,10 +358,13 @@ const OrbitVR = (function () {
       material.src = Textures.forBody(data.id);
     }
     if (data.kind === "star") {
-      // Warm self-light keeps the Sun's photograph visible. A white glow washed it out.
-      material.emissive = "#ff9228";
-      material.emissiveIntensity = 0.9;
-      material.roughness = 0.7;
+      // A light warm tint keeps the Sun's photograph visible under the glow.
+      material.emissive = "#ff7a22";
+      material.emissiveIntensity = 0.35;
+      material.roughness = 0.85;
+    } else if (data.texture !== "color") {
+      material.emissive = data.color || "#1a2438";
+      material.emissiveIntensity = 0.06;
     }
     globe.setAttribute("material", material);
     if (material.src) {
@@ -405,7 +408,7 @@ const OrbitVR = (function () {
     label.setAttribute("align", "center");
     label.setAttribute("anchor", "center");
     label.setAttribute("color", "#f7fbff");
-    label.setAttribute("width", data.labelWidth || "1.25");
+    label.setAttribute("width", data.labelWidth || "0.85");
     label.setAttribute("wrap-count", "10");
     label.setAttribute("position", "0 " + (data.radius + 0.22) + " 0");
     label.setAttribute("face-camera", "");
@@ -479,7 +482,7 @@ const OrbitVR = (function () {
       src: Textures.corona(),
       shader: "flat",
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.72,
       blending: "additive",
       depthWrite: false,
       side: "double"
@@ -493,9 +496,10 @@ const OrbitVR = (function () {
     group.setAttribute("id", "solar-flares");
     for (let i = 0; i < 4; i += 1) {
       const flare = document.createElement("a-plane");
-      flare.setAttribute("width", i % 2 ? "5.2" : "3.6");
-      flare.setAttribute("height", "0.07");
-      flare.setAttribute("rotation", (i * 22) + " " + (i * 35) + " " + (i * 48));
+      flare.setAttribute("width", "0.85");
+      flare.setAttribute("height", "0.045");
+      flare.setAttribute("position", (1.35 + (i % 2) * 0.18) + " 0 0.05");
+      flare.setAttribute("rotation", "0 0 " + (i * 47));
       flare.setAttribute("material", {
         color: "#ffc56a",
         shader: "flat",
@@ -657,9 +661,10 @@ const OrbitVR = (function () {
     ring.setAttribute("segments-theta", "128");
     ring.setAttribute("material", {
       src: Textures.rings(),
-      shader: "flat",
+      shader: "standard",
+      roughness: 0.72,
       transparent: true,
-      opacity: 0.95,
+      opacity: 1,
       side: "double",
       depthWrite: false
     });
@@ -911,7 +916,7 @@ const OrbitVR = (function () {
     }
     const mesh = sun.globe.getObject3D("mesh");
     if (mesh && mesh.material) {
-      mesh.material.emissiveIntensity = 0.72 + Math.sin(time / 650) * 0.12;
+      mesh.material.emissiveIntensity = 0.32 + Math.sin(time / 900) * 0.06;
     }
   }
 
