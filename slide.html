@@ -3,64 +3,162 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OrbitVR</title>
+  <title>OrbitVR – What I’m working on</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
       overflow: hidden;
-      background: #07080c;
-      color: #f2f2f2;
-      font-family: Georgia, "Times New Roman", serif;
+      background: #03060f;
+      color: #eef6ff;
+      font-family: "Segoe UI", system-ui, sans-serif;
     }
     body {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 7vh 8vw 6vh;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 4vh 5vw 3.5vh;
+      background:
+        radial-gradient(900px 420px at 88% 18%, rgba(255, 140, 40, 0.22), transparent 60%),
+        radial-gradient(700px 480px at 10% 90%, rgba(40, 90, 180, 0.28), transparent 55%),
+        #03060f;
     }
-    p.kicker {
-      font-family: "Segoe UI", system-ui, sans-serif;
-      font-size: clamp(16px, 1.4vw, 22px);
-      letter-spacing: 0.04em;
-      color: #9a9a9a;
+    header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+    .brand {
+      letter-spacing: 0.42em;
+      font-size: clamp(14px, 1.5vw, 22px);
+      color: #8ecfff;
+      font-weight: 700;
     }
     h1 {
-      margin-top: 1vh;
-      font-size: clamp(64px, 8vw, 120px);
-      font-weight: 700;
-      line-height: 0.95;
+      margin-top: 0.4vh;
+      font-size: clamp(48px, 6.4vw, 104px);
+      line-height: 0.92;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+    }
+    .who { text-align: right; color: #b7cbe4; font-size: clamp(16px, 1.6vw, 26px); }
+    .who strong { display: block; color: #fff; font-size: clamp(20px, 2vw, 32px); }
+    .lead {
+      max-width: 18em;
+      margin-top: 2vh;
+      font-size: clamp(22px, 2.3vw, 38px);
+      line-height: 1.25;
+      color: #d5e6f8;
     }
     main {
-      max-width: 18em;
-      font-size: clamp(26px, 2.5vw, 42px);
-      line-height: 1.35;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 4vw;
+      align-items: center;
+      min-height: 0;
     }
-    main p + p { margin-top: 0.7em; }
+    .points {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.6vh 1.4vw;
+    }
+    .card {
+      border: 1px solid rgba(140, 198, 255, 0.35);
+      background: rgba(8, 18, 36, 0.62);
+      border-radius: 18px;
+      padding: 2vh 1.4vw;
+      box-shadow: 0 0 28px rgba(40, 120, 255, 0.12);
+    }
+    .card b {
+      display: block;
+      font-size: clamp(22px, 2vw, 34px);
+      margin-bottom: 0.4vh;
+    }
+    .card span {
+      display: block;
+      color: #b7cbe4;
+      font-size: clamp(15px, 1.25vw, 22px);
+      line-height: 1.3;
+    }
+    .system { position: relative; height: 42vh; }
+    .orbit {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      border: 1px solid rgba(190, 214, 255, 0.35);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .sun {
+      position: absolute;
+      left: 18%;
+      top: 54%;
+      width: 18vh;
+      height: 18vh;
+      margin: -9vh 0 0 -9vh;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff1c4, #ffb23a 42%, #ff6a12 72%, #c43b00);
+      box-shadow: 0 0 40px 12px rgba(255, 140, 40, 0.45);
+    }
+    .planet {
+      position: absolute;
+      top: 54%;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: inset -6px -4px 10px rgba(0, 0, 0, 0.35);
+    }
     footer {
       display: flex;
       justify-content: space-between;
-      gap: 24px;
-      font-family: "Segoe UI", system-ui, sans-serif;
-      font-size: clamp(16px, 1.4vw, 22px);
-      color: #9a9a9a;
+      gap: 16px;
+      color: #9eb4d0;
+      font-size: clamp(14px, 1.3vw, 22px);
     }
   </style>
 </head>
 <body>
   <header>
-    <p class="kicker">Brady Grislis</p>
-    <h1>OrbitVR</h1>
+    <div>
+      <p class="brand">ORBITVR</p>
+      <h1>Solar System<br>Explorer</h1>
+    </div>
+    <p class="who"><strong>Brady Grislis</strong>School coding project</p>
   </header>
   <main>
-    <p>I made a 3D solar system that runs in the browser.</p>
-    <p>You can look around with a mouse, or use a VR headset and point at a planet.</p>
-    <p>Click one and it shows the distance, temperature, size, gravity, and how long a year is there.</p>
-    <p>There is also a short quiz.</p>
+    <div>
+      <p class="lead">A solar system you can explore in a VR headset or in a normal browser.</p>
+      <div class="points" style="margin-top: 3vh;">
+        <div class="card">
+          <b>Eight planets</b>
+          <span>Plus the Sun, Saturn’s rings, Earth’s Moon, a comet, and an asteroid belt.</span>
+        </div>
+        <div class="card">
+          <b>Click to learn</b>
+          <span>Each world opens facts: distance, temperature, size, gravity, and a year.</span>
+        </div>
+        <div class="card">
+          <b>VR or a mouse</b>
+          <span>Point a controller and press the trigger, or click. The camera stays still in VR.</span>
+        </div>
+        <div class="card">
+          <b>Tour and quiz</b>
+          <span>Fly through the system, take a guided tour, or try a five-question quiz.</span>
+        </div>
+      </div>
+    </div>
+    <div class="system" aria-hidden="true">
+      <div class="orbit" style="width: 22vh; height: 10vh;"></div>
+      <div class="orbit" style="width: 34vh; height: 15vh;"></div>
+      <div class="orbit" style="width: 48vh; height: 21vh;"></div>
+      <div class="orbit" style="width: 64vh; height: 28vh;"></div>
+      <div class="sun"></div>
+      <div class="planet" style="left: 38%; width: 2.2vh; height: 2.2vh; background: #c9b8a2;"></div>
+      <div class="planet" style="left: 48%; width: 3.4vh; height: 3.4vh; background: #e6c98a;"></div>
+      <div class="planet" style="left: 58%; width: 3.6vh; height: 3.6vh; background: #2f6fbe;"></div>
+      <div class="planet" style="left: 70%; width: 2.8vh; height: 2.8vh; background: #c15b32;"></div>
+      <div class="planet" style="left: 84%; width: 6vh; height: 6vh; background: #d2b48a;"></div>
+    </div>
   </main>
   <footer>
-    <span>A-Frame, HTML, CSS, JavaScript</span>
-    <span>Not to scale</span>
+    <span>A-Frame and WebXR · HTML, CSS, and JavaScript</span>
+    <span>Sizes and distances are not to scale</span>
   </footer>
 </body>
 </html>
